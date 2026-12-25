@@ -1,6 +1,7 @@
 # Measured results
 
-Every number here came from running the command shown. Nothing is estimated.
+Every number here was measured, not estimated. Most come from the command shown. The few that
+can't be rerun with one command, such as comparing training runs, are marked *one-off*.
 
 ## The AI (step 2)
 
@@ -29,10 +30,10 @@ true was also available, so it was not forced into them.
   predictable player. It does not prove the AI plays perfectly.
 - Its suspicion learned from opponents like itself. Against the random player, whose bids
   mean nothing, it does worse than plain odds (0.123 against 0.032).
-- Two 5-dice versions were trained with different entropy settings. The one kept did better
+- *One-off:* two 5-dice versions were trained with different entropy settings. The one kept did better
   against the careful player on separate deals (62.5% against 57.5%). Playing each other they
   were about even (50.9% to 49.1%).
-- The small network is the best of four runs with different entropy settings. They won 93.7%
+- *One-off:* the small network is the best of four runs with different entropy settings. They won 93.7%
   to 95.2% against random on separate deals, so all four met the target.
 - As a fairness check, the 5-dice network played itself seven times. It won 51.4% on seed 1000,
   and 50.0% on average over the six other seeds.
@@ -48,7 +49,7 @@ Command: `node --test tests_js/*.test.js`
 ## The copy: ten fake players (step 4)
 
 After 30 rounds, does the right dial move most? The target is 9 of 10.
-Command: `node tests_js/measure-habits.js`
+Command: `node tests_js/measure-habits.js`. For the first version, run it at commit `51aa1ba`.
 
 | | Official run | 50 other seeds, average | Seeds reaching 9 |
 | --- | --- | --- | --- |
@@ -84,20 +85,21 @@ habit at all still moves some dials: "size of lie" leans to -1.27 spreads on ave
 **Not measured yet.** It needs 40 real rounds, then `lab.html` shows the result.
 
 What to expect, from simulated players: with 10 test rounds the verdict is often "about the same" even
-when the copy works. Among simulated players it said "better" for 153 of 200 who bluff a lot, and
-wrongly for 15 of 500 with no habit.
+when the copy works. Among simulated players it said "better" for 154 of 200 who bluff a lot, and
+wrongly for 12 of 500 with no habit. Command: `node tests_js/measure-copies.js`
 
 ## How the shared copy plays (step 5)
 
-One-off measurement: copies fitted to 25 simulated players of each kind, 300 games against the base AI.
+Copies fitted to 25 simulated players of each kind, 300 games against the base AI, so games won
+can be off by about 6 points. Command: `node tests_js/measure-copies.js`
 
 | Copy of a player who... | Bids that bluff | Games won |
 | --- | --- | --- |
-| Has no habit | 31% | 45% |
-| Bluffs a lot | 78% | 25% |
-| Tells huge lies | 64% | 32% |
-| Hardly ever calls Liar | 37% | 40% |
-| Loves its own faces | 33% | 38% |
+| Has no habit | 32% | 50% |
+| Bluffs a lot | 79% | 25% |
+| Tells huge lies | 64% | 36% |
+| Hardly ever calls Liar | 37% | 47% |
+| Loves its own faces | 32% | 33% |
 
 None of them made a bid with under a 2% chance of being true. A copy is meant to play like someone, not
-to play well: a strong habit costs it games.
+to play well: a strong bluffing habit costs it games.

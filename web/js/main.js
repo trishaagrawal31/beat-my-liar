@@ -107,6 +107,8 @@ function makeMyOwn() {
 
 async function openProfile() {
   leaveTable();
+  if (rival?.mine) rival = null; // done playing my own copy
+  screen.setRival(rival);
   const data = storage.load();
   screen.showLoading();
   try {

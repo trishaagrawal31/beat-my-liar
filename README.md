@@ -18,8 +18,8 @@ Play Liar's Dice against an AI that taught itself to bluff, then send your frien
 | Same test after a redesign, on new seeds | 9 of 10 | **10 of 10** (9.16 on average over 50 more runs) |
 | Copy predicts a real player better than the plain AI (40 rounds) | better | ___ (not measured yet) |
 
-The AI never trained against the random or careful player. Every number, how to reproduce it, and
-what it does *not* prove is in [docs/RESULTS.md](docs/RESULTS.md).
+The AI never trained against the random or careful player. How each number was measured, and what it
+does *not* prove, is in [docs/RESULTS.md](docs/RESULTS.md).
 
 ## How the copy works
 
@@ -34,7 +34,7 @@ bluff it could have avoided.
 | Bluffing | How often you bluff |
 | Size of lie | How far your bluffs go past what's likely |
 | Suspicion | How often you call "Liar!" |
-| Pressure | Bluffing when you're down to two dice |
+| Pressure | Bluffing when you're down to two dice or fewer |
 | Honest numbers | Bidding faces you really hold |
 | After being caught | Bluffing again right after you were caught |
 
@@ -71,6 +71,7 @@ python -m training.train small                                # small mode, abou
 python -m training.train full --start-from models/small.pt    # then 5 dice, about 40 minutes
 python -m training.export                                     # write the browser's copy of the networks
 node tests_js/measure-habits.js                               # the fake-player test in full
+node tests_js/measure-copies.js                               # how the shared copies play
 ```
 
 Training replaces the networks in `models/`. Add `--out somewhere.pt` to keep them.

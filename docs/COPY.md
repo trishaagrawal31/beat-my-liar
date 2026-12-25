@@ -2,7 +2,7 @@
 
 The copy is the same AI with six dials that lean its choices towards mine.
 No new network is trained. This page was written before any results were seen, except for the
-change marked below.
+changes listed below.
 
 ## The model
 
