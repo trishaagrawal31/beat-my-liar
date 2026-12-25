@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d0f0a">
+  <title>Does the copy play like me? · Beat My Liar</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .lab { display: grid; gap: 16px; max-width: 460px; margin: 0 auto; padding: 8px 16px 28px; }
+    .lab > * { min-width: 0; }
+    .lab h1 { font-size: 27px; text-wrap: balance; }
+    .lab a.link { display: inline-flex; align-items: center; justify-self: start; }
+    .lab a.button { text-decoration: none; }
+    .part { display: grid; gap: 14px; }
+    .part h2 { font-size: 24px; }
+    .receipt table { width: 100%; margin-top: 12px; border-collapse: collapse; font: 14px/1.3 var(--till); }
+    .receipt th, .receipt td { padding: 7px 0 7px 8px; border-top: 2px dashed #a98d62; text-align: right; }
+    .receipt td { white-space: nowrap; }
+    .receipt th:first-child { padding-left: 0; font-weight: 400; text-align: left; }
+    .receipt thead > * { border-top: 0; vertical-align: bottom; }
+    .lab dl { display: grid; gap: 10px; }
+    .lab dt { font: 700 17px/1.3 var(--slab); }
+    .lab dd { margin: 0; color: var(--cream-dim); }
+    .lab dd b { color: var(--cream); }
+    #results-text {
+      width: 100%; padding: 10px; border: 0; border-radius: 6px; resize: vertical;
+      background: var(--rail); color: var(--cream); font: 13px/1.45 var(--till);
+    }
+  </style>
+  <script type="module">
+    import { start } from "./js/lab.js";
+    start();
+  </script>
+</head>
+<body>
+  <main class="lab">
+    <a class="link" href="index.html">Back to the game</a>
+    <h1>Does the copy play like me?</h1>
+    <p>The copy learns from your first 30 rounds. Then it and the plain AI both guess your
+      moves in the next 10, which the copy has never seen.</p>
+
+    <!-- lab.js shows one of these parts at a time. -->
+    <section id="working" class="part" data-part>
+      <p>Working it out…</p>
+      <noscript><p>This page needs JavaScript turned on.</p></noscript>
+    </section>
+
+    <section id="failed" class="part" data-part hidden>
+      <h2>The test couldn't run</h2>
+      <p>The AI didn't load. Check your connection, then reload this page.</p>
+    </section>
+
+    <section id="not-ready" class="part" data-part hidden>
+      <h2 id="needed"></h2>
+      <p id="so-far"></p>
+      <a class="button bid" href="index.html">Play some more</a>
+    </section>
+
+    <section id="ready" class="part" data-part hidden>
+      <div class="receipt">
+        <h2 id="verdict"></h2>
+        <p id="explanation"></p>
+        <table>
+          <thead>
+            <tr><td></td><th scope="col">Copy</th><th scope="col">Plain AI</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Typical chance given to your move</th>
+              <td id="copy-chance"></td><td id="base-chance"></td></tr>
+            <tr><th scope="row">Your move was its top pick</th>
+              <td id="copy-top"></td><td id="base-top"></td></tr>
+            <tr><th scope="row">Log loss (lower is better)</th>
+              <td id="copy-loss"></td><td id="base-loss"></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <dl>
+        <dt>How sure is this?</dt>
+        <dd>The copy's lead in log loss is <b id="lead"></b>. The ± is the margin for luck. The
+          verdict only picks a side when the lead is bigger than it.</dd>
+        <dt>Move by move</dt>
+        <dd>The copy gave your real move a higher chance than the plain AI did on
+          <b id="liked-more"></b> moves. This only counts moves. The lead also counts by how much,
+          so the two can disagree, and the verdict goes by the lead.</dd>
+        <dt>What was used</dt>
+        <dd>It learned from <b id="learned"></b> moves and was tested on <b id="tested"></b>.
+          Rounds after 40 are left out, so playing on can't change the result.</dd>
+        <dt>What is log loss?</dt>
+        <dd>How surprised a guesser is by what you really did. A move it thought likely
+          adds a little. A move it thought nearly impossible adds a lot.</dd>
+      </dl>
+
+      <label for="results-text">Your results as text. They are only shared if you paste them somewhere.</label>
+      <textarea id="results-text" rows="16" readonly></textarea>
+      <button type="button" id="copy-results" class="button bid">Copy results</button>
+      <p id="copy-status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
