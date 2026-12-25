@@ -36,3 +36,11 @@ true was also available, so it was not forced into them.
   to 95.2% against random on separate deals, so all four met the target.
 - As a fairness check, the 5-dice network played itself seven times. It won 51.4% on seed 1000,
   and 50.0% on average over the six other seeds.
+
+## JavaScript against Python (step 3)
+
+Command: `node --test tests_js/*.test.js`
+
+- All 1,000 saved games (18,631 moves) replay exactly, including every list of legal moves.
+- Over 2,000 positions, the largest difference in any move chance is 0.0000096, and in the
+  suspicion 0.0000033.

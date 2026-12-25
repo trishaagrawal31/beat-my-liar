@@ -3,9 +3,18 @@
 A browser game of Liar's Dice where you play an AI that taught itself to bluff,
 then share a copy of it that bluffs like you.
 
-**Status:** in development. Step 2 of 6: the bluffing AI is trained.
+**Status:** in development. Step 3 of 6: the game is playable in a browser.
 
-## Run it
+## Play it on your computer
+
+```bash
+python -m http.server 8000 --directory web
+```
+
+Then open http://localhost:8000. To use a phone on the same Wi-Fi, open
+`http://YOUR-COMPUTER'S-IP:8000` instead.
+
+## Run the Python side
 
 Needs Python 3.10 or newer. The game needs only the standard library.
 
@@ -26,6 +35,8 @@ python -m training.train full --start-from models/small.pt      # then 5 dice (a
 
 Training replaces the networks in `models/`. Add `--out somewhere.pt` to keep them.
 
+`node --test tests_js/*.test.js` (Node 21 or newer) checks that the browser version matches Python.
+
 ## Layout
 
 | Path | What it is |
@@ -35,4 +46,7 @@ Training replaces the networks in `models/`. Add `--out somewhere.pt` to keep th
 | `training/` | The network, self-play training and evaluation |
 | `models/` | Trained networks |
 | `docs/RESULTS.md` | Measured results |
+| `web/` | The browser game |
+| `tests_js/` | JavaScript tests, including 1,000 games saved from Python |
+| `docs/WEB.md` | How the browser game fits together |
 | `docs/RULES.md` | The rules and the interface both were written against |

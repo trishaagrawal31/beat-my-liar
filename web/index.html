@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d0f0a">
+  <meta name="description" content="Liar's Dice against an AI that taught itself to bluff.">
+  <title>Beat My Liar</title>
+  <!-- An empty icon stops the browser asking for a favicon file we don't have. -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- Each data-view section is one screen. screen.js shows one at a time. -->
+  <main>
+    <section data-view="loading" class="notice">
+      <p class="notice-title">Setting the table…</p>
+      <noscript><p>This game needs JavaScript turned on.</p></noscript>
+      <!-- Inline on purpose: it must work even if main.js itself failed to load. -->
+      <button type="button" class="button quiet" onclick="location.reload()">Taking too long? Reload</button>
+    </section>
+
+    <section data-view="error" class="notice" hidden>
+      <h1 class="notice-title">The House didn't show up</h1>
+      <p>The AI couldn't be loaded. Check your connection and try again.</p>
+      <button type="button" class="button bid" data-action="retry">Try again</button>
+      <button type="button" class="button quiet" data-action="home">Home</button>
+    </section>
+
+    <section data-view="start" class="start" hidden>
+      <div class="start-mat">
+        <h1>Beat My<br><strong>Liar</strong></h1>
+        <div id="start-dice" class="start-dice" aria-hidden="true"></div>
+      </div>
+      <p class="pitch">Liar's Dice against an AI that taught itself to bluff.</p>
+
+      <div class="start-buttons">
+        <button type="button" class="button bid" data-action="play">
+          Play <small>5 dice each</small>
+        </button>
+        <button type="button" class="button quiet" data-action="quick">
+          Quick game <small>2 dice, 1 round</small>
+        </button>
+      </div>
+
+      <details id="how-to" class="how-to">
+        <summary>How to play</summary>
+        <ul>
+          <li>You and the House (that's the AI) each roll dice and hide them.</li>
+          <li>Take turns bidding on <em>both hands together</em>. “3 fives” means at least three
+            dice on the table show a five.</li>
+          <li>Each bid must go up: more dice of any face, or the same number of a higher face.</li>
+          <li>Don't believe a bid? Call <strong>Liar!</strong> and both hands are shown.</li>
+          <li>If the bid was true, the caller loses a die. If not, the bidder does.</li>
+          <li>Last one with dice wins. Nothing is wild. Lying is encouraged.</li>
+        </ul>
+      </details>
+
+      <footer class="saved">
+        <p><span id="rounds-played"></span> Your choices stay in this browser.</p>
+        <button type="button" id="forget" class="link" data-action="forget">Forget my games</button>
+      </footer>
+    </section>
+
+    <section data-view="table" id="table" class="table" hidden>
+      <header class="topbar">
+        <button type="button" class="link" data-action="leave">Leave</button>
+        <h1 id="round-title"></h1>
+      </header>
+
+      <div class="hand">
+        <p id="house-label" class="hand-label"></p>
+        <div id="house-dice" class="dice" role="group" aria-labelledby="house-label"></div>
+      </div>
+
+      <div class="middle">
+        <div class="coaster">
+          <p id="bid-owner" class="bid-owner"></p>
+          <div id="current-bid" class="current-bid"></div>
+          <p id="stamp" class="stamp" hidden></p>
+        </div>
+        <p id="status" class="status"></p>
+        <ol id="bid-history" class="bid-history" aria-label="Bids this round" tabindex="0"></ol>
+      </div>
+
+      <div class="hand">
+        <div id="my-dice" class="dice" role="group" aria-labelledby="my-label"></div>
+        <p id="my-label" class="hand-label"></p>
+      </div>
+
+      <!-- Disabling the fieldset locks every control inside it at once. -->
+      <fieldset id="controls" class="controls">
+        <legend class="sr-only">Your move</legend>
+        <div class="quantity">
+          <span id="quantity-label">How many, across both hands?</span>
+          <button type="button" id="fewer" class="step" aria-label="Fewer dice">−</button>
+          <output id="quantity" aria-labelledby="quantity-label"></output>
+          <button type="button" id="more" class="step" aria-label="More dice">+</button>
+        </div>
+        <div id="faces" class="faces" role="group" aria-label="Which face?"></div>
+        <div class="moves">
+          <button type="button" id="bid" class="button bid"></button>
+          <button type="button" id="liar" class="button liar">Liar!</button>
+        </div>
+      </fieldset>
+
+      <div id="result" class="result" hidden>
+        <div class="receipt">
+          <h2 id="result-title"></h2>
+          <p id="result-text"></p>
+          <div id="suspicion" class="suspicion" tabindex="0" role="group"
+               aria-labelledby="suspicion-title">
+            <h3 id="suspicion-title">How much the House doubted you</h3>
+            <ul id="suspicion-list"></ul>
+          </div>
+        </div>
+        <div class="moves">
+          <button type="button" id="next" class="button bid" data-action="next">Next round</button>
+          <button type="button" id="again" class="button bid" data-action="again">Play again</button>
+          <button type="button" id="home" class="button quiet" data-action="home">Home</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="moves">
+        <button class="button quiet" value="no" id="confirm-no"></button>
+        <button class="button liar" value="yes" id="confirm-yes"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Screen readers read this out whenever its text changes. -->
+  <p id="announcer" class="sr-only" role="status"></p>
+</body>
+</html>

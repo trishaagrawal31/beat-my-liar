@@ -1,0 +1,442 @@
+/* A late-night bar table: dark wood, one warm lamp, bone dice, a beer mat for the bid
+   and a paper receipt for the result. Everything is drawn here, with no image files. */
+
+:root {
+  --wood-dark: #1d0f0a;
+  --wood: #3a1e12;
+  --wood-light: #5b3019;
+  --rail: #160b07;
+  --cream: #f6e8cd;
+  --cream-dim: #d3b995;
+  --paper: #f1e2c3;
+  --ink: #2a1610;
+  --bone: #fbf3e0;
+  --bone-edge: #cdb78f;
+  --whisky: #f0a830;
+  --whisky-dark: #a4640e;
+  --red: #c3301f;
+  --red-dark: #741509;
+  --slab: Superclarendon, Rockwell, "Bookman Old Style", "Roboto Slab", "Noto Serif", Georgia, serif;
+  --plain: Seravek, "Gill Sans Nova", "Trebuchet MS", Ubuntu, Roboto, system-ui, sans-serif;
+  --till: ui-monospace, Consolas, "Roboto Mono", "Courier New", monospace;
+  --die: 48px;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--cream);
+  font: 16px/1.4 var(--plain);
+  /* From the top: lamplight, plank joints, wood grain. */
+  background:
+    radial-gradient(ellipse 75vmax 60vmax at 50% 32%, rgb(255 178 84 / .26), transparent 62%),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / .4) 0 2px, transparent 2px 118px),
+    repeating-linear-gradient(91deg, rgb(0 0 0 / .1) 0 3px, transparent 3px 11px),
+    var(--wood);
+  background-attachment: fixed;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3 { font-family: var(--slab); line-height: 1.1; }
+
+:focus-visible { outline: 3px solid #ffe08a; outline-offset: 3px; }
+
+.sr-only {
+  position: fixed; /* so it can never make the page scroll */
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Dice ----------------------------------------------------------------------- */
+
+/* Set --die on any parent to change the size. Pips and corners follow it. */
+.die {
+  flex: none;
+  display: inline-grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  width: var(--die);
+  height: var(--die);
+  padding: calc(var(--die) * .13);
+  border-radius: calc(var(--die) * .2);
+  background: radial-gradient(circle at 35% 25%, #fffdf5, var(--bone) 55%, #ecdcb9);
+  box-shadow:
+    inset 0 calc(var(--die) * -.07) 0 var(--bone-edge),
+    0 calc(var(--die) * .07) calc(var(--die) * .14) rgb(0 0 0 / .55);
+}
+
+.pip {
+  width: calc(var(--die) * .18);
+  height: calc(var(--die) * .18);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #0d0503, #43261b);
+}
+
+.face-1 .pip {
+  width: calc(var(--die) * .28);
+  height: calc(var(--die) * .28);
+  background: radial-gradient(circle at 50% 30%, #7d1409, #d23a26);
+}
+
+.hidden-die {
+  background:
+    repeating-linear-gradient(45deg, rgb(255 200 130 / .2) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-45deg, rgb(255 200 130 / .2) 0 1px, transparent 1px 7px),
+    #7a2015;
+  box-shadow:
+    inset 0 0 0 2px #a8452f,
+    inset 0 calc(var(--die) * -.07) 0 2px #4b0f08,
+    0 calc(var(--die) * .07) calc(var(--die) * .14) rgb(0 0 0 / .55);
+}
+
+.dice { display: flex; justify-content: center; gap: 8px; }
+
+/* --- Buttons --------------------------------------------------------------------- */
+
+button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation; /* no double-tap zoom while playing fast */
+}
+button:disabled { cursor: not-allowed; }
+
+.button {
+  --edge: #24120b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 54px;
+  padding: 6px 14px 9px;
+  border: 0;
+  border-radius: 10px;
+  font: 700 19px/1.1 var(--slab);
+  box-shadow: inset 0 -5px 0 var(--edge), 0 3px 8px rgb(0 0 0 / .45);
+}
+.button:not(:disabled):active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--edge); }
+.button small { font: 14px/1.2 var(--plain); }
+.button.bid { --edge: var(--whisky-dark); background: var(--whisky); color: var(--ink); }
+.button.liar { --edge: var(--red-dark); background: var(--red); color: #fff6e6; }
+.button.quiet { background: var(--wood-light); color: var(--cream); }
+.button:disabled { --edge: #21130d; background: #38241a; color: #b39a7e; }
+
+.link {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--cream-dim);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* --- Loading, errors and questions ------------------------------------------------ */
+
+.notice {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  text-align: center;
+}
+.notice-title { font: 700 26px/1.15 var(--slab); text-wrap: balance; }
+.notice .button { min-width: 200px; }
+
+dialog {
+  width: min(340px, calc(100vw - 32px));
+  margin: auto;
+  padding: 22px 20px 20px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 20px 60px #000;
+}
+dialog::backdrop { background: rgb(10 4 2 / .75); }
+dialog h2 { font-size: 23px; }
+dialog p { margin: 8px 0 18px; }
+dialog :focus-visible { outline-color: #14499c; }
+
+/* --- Start screen ------------------------------------------------------------------ */
+
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  max-width: 440px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 20px 20px max(12px, env(safe-area-inset-bottom));
+}
+
+/* The beer mat: thick paper with a printed ring. */
+.start-mat, .coaster {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: 50%;
+  color: var(--ink);
+  background:
+    radial-gradient(circle, transparent 0 63%, var(--red) 63.5% 65.5%, transparent 66%),
+    radial-gradient(circle at 40% 30%, #fbefd3, var(--paper) 60%, #d9c194);
+  box-shadow: 0 1px 0 2px #b79a68, 0 8px 18px rgb(0 0 0 / .55);
+  transform: rotate(-4deg);
+}
+
+.start-mat { width: 236px; height: 236px; }
+.start-mat h1 { font-size: 25px; text-align: center; }
+.start-mat strong { font-size: 66px; line-height: .95; color: var(--red); letter-spacing: -.03em; }
+.start-dice { --die: 46px; position: absolute; bottom: -14px; right: -26px; display: flex; gap: 5px; }
+.start-dice .die:nth-child(1) { transform: rotate(-12deg); }
+.start-dice .die:nth-child(2) { transform: translateY(-9px) rotate(9deg); }
+.start-dice .die:nth-child(3) { transform: translateY(3px) rotate(24deg); }
+
+.pitch { max-width: 300px; margin-top: 8px; font-size: 18px; text-align: center; text-wrap: balance; }
+.start-buttons { display: grid; gap: 10px; width: 100%; }
+.start-buttons .button { justify-content: space-between; min-height: 60px; padding-inline: 20px; font-size: 22px; }
+
+.how-to { width: 100%; }
+.how-to summary { padding: 11px 0; font: 700 17px/1.3 var(--slab); cursor: pointer; }
+.how-to ul { display: grid; gap: 7px; padding: 0 0 6px 20px; }
+.how-to li::marker { color: var(--whisky); }
+
+.saved { color: var(--cream-dim); font-size: 14px; text-align: center; text-wrap: balance; }
+
+/* --- The table --------------------------------------------------------------------- */
+
+/* One screen tall, never scrolls. The middle takes whatever height is left over. */
+.table {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  max-width: 460px;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+}
+
+.topbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 0 14px;
+}
+.topbar .link { justify-self: start; }
+.topbar h1 { font-size: 17px; }
+
+.hand { display: grid; gap: 6px; padding: 0 12px; }
+.hand-label { color: var(--cream-dim); font-size: 14px; line-height: 1.2; text-align: center; }
+
+.middle {
+  display: grid;
+  align-content: space-evenly;
+  justify-items: center;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.coaster { --die: 42px; width: 150px; height: 150px; gap: 2px; }
+.bid-owner { font-size: 14px; line-height: 1.2; }
+.current-bid { display: flex; align-items: center; gap: 6px; font: 700 46px/1 var(--slab); }
+.current-bid i { font-size: 24px; font-style: normal; }
+.current-bid.two-digits { transform: scale(.8); } /* so that 10 fits on the mat */
+
+.stamp {
+  position: absolute;
+  bottom: 12px;
+  padding: 2px 8px 3px;
+  border: 3px solid;
+  border-radius: 4px;
+  background: var(--paper);
+  color: #a3200f;
+  font: 700 19px/1 var(--slab);
+  text-transform: uppercase;
+  transform: rotate(-7deg);
+}
+.stamp.true { color: #28602b; }
+
+.status { font: 700 17px/1.3 var(--slab); text-align: center; }
+.status.shout { color: #ffc45a; font-size: 22px; line-height: 1; }
+
+/* The only thing that scrolls sideways, and only in a round with a lot of bids. */
+.bid-history {
+  --die: 18px;
+  display: flex;
+  gap: 14px;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 14px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.bid-history li { display: flex; flex: none; align-items: center; gap: 4px; color: var(--cream-dim); font-size: 14px; }
+.bid-history li:last-child { color: var(--cream); }
+.bid-history i { font-style: normal; }
+.bid-history .die { box-shadow: none; }
+
+/* --- My controls ------------------------------------------------------------------- */
+
+.controls, .result {
+  min-width: 0;
+  margin: 10px 0 0;
+  padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+  border: 0;
+}
+.controls {
+  display: grid;
+  gap: 9px;
+  border-top: 3px solid var(--whisky-dark);
+  background: var(--rail);
+}
+
+.quantity { display: flex; align-items: center; gap: 6px; }
+.quantity span { flex: 1; max-width: 150px; margin-right: auto; font-size: 14px; line-height: 1.25; }
+.quantity output { min-width: 44px; font: 700 32px/1 var(--slab); text-align: center; }
+.step {
+  width: 52px;
+  height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--wood-light);
+  font: 700 26px/1 var(--plain);
+}
+.step:disabled { background: #2a1912; color: #7d6553; }
+
+.faces { --die: 40px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.face {
+  display: grid;
+  place-items: center;
+  height: 50px;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: none;
+}
+.face[aria-pressed="true"] { border-color: var(--whisky); background: rgb(240 168 48 / .28); }
+.face:disabled .die { opacity: .22; box-shadow: none; }
+
+.moves { display: flex; gap: 10px; }
+.moves .button { flex: 1; }
+.controls .button.bid { --die: 28px; flex: 1.7; }
+.button.bid b { font-size: 24px; }
+.button.bid i { font-style: normal; }
+.controls .button.liar:not(:disabled) { font-size: 22px; }
+
+/* Locked while the House plays. */
+.controls:disabled .quantity, .controls:disabled .faces { opacity: .45; }
+
+/* --- The result -------------------------------------------------------------------- */
+
+.match { box-shadow: 0 0 0 4px var(--whisky), 0 0 20px 4px rgb(255 180 60 / .6); }
+.dim { opacity: .5; }
+
+.result { display: grid; gap: 12px; }
+.receipt {
+  padding: 14px 16px 18px;
+  color: var(--ink);
+  background: var(--paper);
+  /* A torn bottom edge: small triangles cut out of the paper. */
+  --tooth: 10px;
+  mask: conic-gradient(from -45deg at 50% calc(100% - 1px), transparent, #000 1deg 89deg, transparent 90deg) 50% / var(--tooth) 100% repeat-x;
+}
+.receipt h2 { font-size: 21px; }
+.receipt > p { margin-top: 4px; font-size: 15px; line-height: 1.35; }
+.receipt :focus-visible { outline-color: #14499c; }
+
+.suspicion {
+  max-height: 116px; /* four bids; a longer round scrolls */
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 2px dashed #a98d62;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  font: 13px/1.3 var(--till);
+}
+.suspicion h3 { margin-bottom: 4px; font: 700 13px/1.3 var(--till); }
+.suspicion ul { display: grid; gap: 3px; padding: 0; list-style: none; }
+.suspicion li { display: grid; grid-template-columns: 11ch 1fr 15ch; align-items: center; gap: 8px; }
+.suspicion li > :last-child { text-align: right; }
+.bar { height: 9px; background: #d5bd90; }
+.fill { display: block; height: 100%; background: var(--red); }
+
+/* --- Movement ---------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .current-bid { animation: land .22s ease-out; }
+  .stamp:not([hidden]) { animation: stamp .25s .15s ease-in backwards; }
+  .match, .dim { animation: turn-over .3s ease-out; }
+}
+@keyframes land { from { transform: translateY(-10px); opacity: 0; } }
+@keyframes stamp { from { transform: rotate(-7deg) scale(2.2); opacity: 0; } }
+@keyframes turn-over { from { transform: rotateY(90deg); } }
+
+/* --- Other screen sizes ------------------------------------------------------------- */
+
+/* Short phones, or a phone browser with its bars showing. */
+@media (max-height: 619px) and (max-aspect-ratio: 1/1) {
+  .table { --die: 40px; }
+  .hand { gap: 3px; }
+  .coaster { --die: 32px; width: 112px; height: 112px; }
+  .current-bid { font-size: 34px; }
+  .stamp { bottom: 2px; font-size: 15px; }
+  .middle { padding: 2px 0; }
+  .controls, .result { margin-top: 5px; padding-top: 6px; padding-bottom: 7px; gap: 5px; }
+  .receipt { padding: 9px 14px 13px; }
+  .suspicion { max-height: 72px; margin-top: 6px; padding-top: 5px; }
+}
+
+/* Middling phones: the receipt needs some of the mat's room. */
+@media (min-height: 620px) and (max-height: 759px) and (max-aspect-ratio: 1/1) {
+  .showing-result .coaster { --die: 34px; width: 116px; height: 116px; }
+  .showing-result .current-bid { font-size: 36px; }
+  .showing-result .stamp { bottom: 2px; font-size: 16px; }
+}
+
+/* Tall phones and desktops have room for bigger things. */
+@media (min-height: 760px) {
+  .table { --die: 56px; }
+  .hand { gap: 9px; }
+  .coaster { --die: 54px; width: 196px; height: 196px; }
+  .current-bid { font-size: 60px; }
+  .stamp { bottom: 18px; font-size: 23px; }
+  .status { font-size: 19px; }
+  .suspicion { max-height: 150px; }
+}
+
+@media (min-height: 700px) and (min-width: 700px) {
+  .table { max-width: 520px; max-height: 900px; padding-top: 12px; }
+  body:has(.table:not([hidden])) main { display: grid; align-content: center; min-height: 100vh; }
+  .controls { padding: 16px 20px 20px; border: 3px solid var(--whisky-dark); border-radius: 16px; margin-bottom: 20px; }
+}
+
+/* A phone on its side: the table on the left, the controls on the right. */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .table {
+    --die: 38px;
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+    max-width: 860px;
+  }
+  .table > * { grid-column: 1; }
+  .table > .controls, .table > .result { grid-column: 2; grid-row: 1 / -1; align-content: center; margin: 0; }
+  .hand { gap: 3px; }
+  .coaster { --die: 30px; width: 104px; height: 104px; }
+  .current-bid { font-size: 32px; }
+  .stamp { bottom: 0; font-size: 15px; }
+}
