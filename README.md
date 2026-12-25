@@ -3,7 +3,7 @@
 A browser game of Liar's Dice where you play an AI that taught itself to bluff,
 then share a copy of it that bluffs like you.
 
-**Status:** in development. Step 3 of 6: the game is playable in a browser.
+**Status:** in development. Step 4 of 6: the copy learns how you bluff.
 
 ## Play it on your computer
 
