@@ -27,6 +27,8 @@ jobs:
           python-version: "3.12"
       - name: JavaScript tests
         run: node --test tests_js/*.test.js
+      - name: MCP server tests
+        run: npm ci --prefix mcp && npm test --prefix mcp
       # The training tests need PyTorch and skip themselves without it.
       - name: Python tests
         run: python -m unittest discover -s tests

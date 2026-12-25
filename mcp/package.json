@@ -1,0 +1,21 @@
+{
+  "name": "beat-my-liar-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lets AI agents play Beat My Liar",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=21"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0"
+  }
+}

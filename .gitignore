@@ -11,3 +11,5 @@ Thumbs.db
 checkpoints/
 *.pt
 !models/*.pt
+
+node_modules/

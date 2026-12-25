@@ -53,6 +53,11 @@ server or account, and your games never leave your browser.
 
 The full method, including what changed after the first test failed, is in [docs/COPY.md](docs/COPY.md).
 
+## Let an AI agent play
+
+Agents such as Claude can play the same game, against the AI or against anyone's copy, through a small
+MCP server that runs on your computer. Setup takes one command: see [mcp/README.md](mcp/README.md).
+
 ## Run it yourself
 
 ```bash
@@ -81,6 +86,7 @@ Training replaces the networks in `models/`. Add `--out somewhere.pt` to keep th
 | Path | What it is |
 | --- | --- |
 | `web/` | The browser game: plain HTML, CSS and JavaScript, no libraries |
+| `mcp/` | The MCP server that lets AI agents play |
 | `liars_dice/` | The rules in Python, two baseline players, and a terminal version (`python -m liars_dice.play`) |
 | `training/` | The network, self-play training, evaluation and export |
 | `models/` | The trained networks |
