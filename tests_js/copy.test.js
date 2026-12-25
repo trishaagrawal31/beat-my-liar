@@ -93,6 +93,9 @@ test("dials 1 and 2: a bluff, and how far it goes past the expected count", () =
   // Two 3s and 5 hidden dice: expect 2 + 5/6. "Five 3s" needs three more: 3.5% likely.
   checkFeatures(moveFeatures(seen([1, 3, 3, 5, 6], 5), bid(5, 3), situation()),
     { bluffing: 1, lieSize: 5 - 2 - 5 / 6, honest: 1 });
+  // Eight 6s is over 7 dice too many, but a lie counts as 3 at most.
+  checkFeatures(moveFeatures({ myDice: [1, 1, 2, 3, 4], opponentDiceCount: 5 }, { quantity: 8, face: 6 },
+    { small: false, afterCaught: false }), { bluffing: 1, lieSize: 3 });
   // No 4s and 3 hidden dice: expect half a 4. "Two 4s" is 1.5 past that.
   checkFeatures(moveFeatures(seen([1, 3, 3], 3), bid(2, 4), situation()),
     { bluffing: 1, lieSize: 1.5 });

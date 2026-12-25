@@ -24,7 +24,7 @@ import { Game, LIAR } from "../web/js/game.js";
 
 export const HABIT_STRENGTH = 0.8;
 export const ROUNDS = 30;
-export const OFFICIAL_SEED = 2026; // fixed in advance
+export const OFFICIAL_SEED = 2027; // fixed in advance (2026 was the first version's, see docs/COPY.md)
 const BIG_LIE = 2; // a lie is big if it is 2 or more dice past the expected count
 
 const ME = 0; // the fake player's seat; the base AI has the other one
@@ -195,7 +195,7 @@ export function biggestDial(dials) {
 }
 
 // The pass rule: the right dial moved most, and in the right direction.
-// `dials` holds the numbers, `names` the dial keys in the same order.
+// `dials` holds how far each dial moved, `names` the dial keys in the same order.
 export function noticed(player, dials, names) {
   const place = biggestDial(dials);
   return names[place] === player.dial && Math.sign(dials[place]) === player.sign;

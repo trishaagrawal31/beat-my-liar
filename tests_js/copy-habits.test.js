@@ -19,11 +19,11 @@ const EVERYONE = [...PLAYERS, NO_HABIT];
 
 // Loaded inside the test, so the checks on the fake players don't depend on the copy.
 test("OFFICIAL: the right dial moves most for at least 9 of the 10 players", async () => {
-  const { DIALS, fitDials, toExample } = await import("../web/js/copy.js");
+  const { DIALS, fitDials, movedBy, toExample } = await import("../web/js/copy.js");
   const missed = PLAYERS.filter((player) => {
     const { choices } = simulate(network, player, OFFICIAL_SEED);
-    const { dials } = fitDials(choices.map((choice) => toExample(network, choice)));
-    return !noticed(player, dials, DIALS);
+    const fit = fitDials(choices.map((choice) => toExample(network, choice)));
+    return !noticed(player, movedBy(fit), DIALS);
   });
   const passed = PLAYERS.length - missed.length;
   assert.ok(passed >= 9, `${passed} of 10. Missed: ${missed.map(({ name }) => name).join(", ")}`);

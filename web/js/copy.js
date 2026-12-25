@@ -9,6 +9,7 @@ export const DIALS = ["bluffing", "lieSize", "suspicion", "pressure", "honest", 
 export const NO_DIALS = Object.freeze(DIALS.map(() => 0)); // plays exactly like the base AI
 
 const UNIFORM_SHARE = 0.05; // how much of the base chances is spread evenly over legal moves
+const LARGEST_LIE = 3; // beyond this a lie is just "absurd", and more dice mean nothing new
 const L2 = 1; // how hard the penalty pulls every dial towards 0
 
 // --- Describing moves -----------------------------------------------------------------
@@ -26,7 +27,7 @@ export function moveFeatures(observation, move, { small, afterCaught }) {
 
   return [
     isBluff ? 1 : 0,
-    isBluff ? move.quantity - expected : 0,
+    isBluff ? Math.min(move.quantity - expected, LARGEST_LIE) : 0,
     0,
     isBluff && underPressure ? 1 : 0,
     held > 0 ? 1 : 0,
@@ -139,6 +140,12 @@ export function fitDials(examples) {
   const { curvature } = slopeAndCurvature(examples, dials);
   // A sharply curved bowl pins a dial down (small spread). A flat one doesn't.
   return { dials, spread: invert(curvature).map((row, i) => Math.sqrt(row[i])) };
+}
+
+// How far each dial moved, counted in spreads. This is the fair way to compare dials: a big
+// move we're unsure of can mean less than a small one we're sure of.
+export function movedBy({ dials, spread }) {
+  return dials.map((dial, i) => dial / spread[i]);
 }
 
 // The bowl is only a guess at the real shape, so a full step can overshoot.

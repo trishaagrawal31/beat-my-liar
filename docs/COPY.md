@@ -1,7 +1,8 @@
 # How the copy works
 
 The copy is the same AI with six dials that lean its choices towards mine.
-No new network is trained. This page was written before any results were seen.
+No new network is trained. This page was written before any results were seen, except for the
+change marked below.
 
 ## The model
 
@@ -20,7 +21,7 @@ A **bluff** is a bid more likely false than true (chance under 0.5), given the b
 | # | Key | Dial | Feature of a move |
 | --- | --- | --- | --- |
 | 1 | `bluffing` | Bluffing | 1 if the move is a bluff |
-| 2 | `lieSize` | Size of lie | for a bluff: quantity minus the expected count, else 0 |
+| 2 | `lieSize` | Size of lie | for a bluff: quantity minus the expected count, at most 3, else 0 |
 | 3 | `suspicion` | Suspicion | 1 if the move is "Liar!" |
 | 4 | `pressure` | Pressure | 1 if it is a bluff and I have 2 or fewer dice left |
 | 5 | `honest` | Honest numbers | 1 if it is a bid on a face I hold |
@@ -38,6 +39,19 @@ a dial only moves when there is enough evidence. The problem has a single best a
 Newton's method finds it in a few steps. The curvature at the answer gives each dial a
 `spread`: roughly how far off it could be. That tells the profile when to stay quiet.
 
+## Changed after seeing results
+
+The first version did not cap the size of a lie, and "moved most" meant the largest dial, not
+the largest `dial / spread`. It passed 6 of 10 on its official seed (2026), a miss. The size
+feature could reach about 9 while the others are 0 or 1, which kept its dial near 0, and dials
+on different scales can't be compared fairly by size alone.
+
+Several fixes were tried on seeds 1 to 50. Capping at 3 and dividing by the spread was chosen.
+A yes/no "big lie" scored higher but was turned down, because its cut-off was the one the fake
+liars themselves use. The new official seed is 2027 and the other seeds are 101 to 150, fixed
+before running the new version on them. Both results are in RESULTS.md. The fake players were
+not changed.
+
 ## `web/js/copy.js`
 
 - `DIALS`: the six keys, in order. Dials are plain arrays of 6 numbers in this order.
@@ -45,13 +59,14 @@ Newton's method finds it in a few steps. The curvature at the answer gives each 
 - `copyChances(baseChances, observation, dials, { small, afterCaught })`: 61 chances
 - `toExample(network, choice)`: turns a saved choice (see WEB.md) into what the fit needs
 - `fitDials(examples)`: returns `{ dials, spread }`. With no examples, dials are all 0.
+- `movedBy({ dials, spread })`: `dial / spread` for each dial
 - `averageLogLoss(examples, dials)`: how surprised the model is by the real moves. Lower is better.
 
 ## How it is judged
 
 **Fake players.** Ten players, each with one strong habit. Each plays 30 rounds of ordinary
-5-dice games against the base AI. A player passes if the right dial has the largest absolute
-value and the right sign. Target: at least 9 of 10. The fake players follow behaviour rules
+5-dice games against the base AI. A player passes if the right dial moved most and the right way.
+"Moved most" means the largest `dial / spread`: how far it moved compared with how unsure we are. Target: at least 9 of 10. The fake players follow behaviour rules
 and are not built with the dial formula, or the test would only prove that the formula
 agrees with itself. The result is one run on a seed fixed in advance, and the average over
 many other seeds is reported too, because one run can be lucky.

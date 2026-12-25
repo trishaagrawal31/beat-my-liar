@@ -8,19 +8,20 @@ import { readFileSync } from "node:fs";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 
 import { makeNetwork } from "../web/js/ai.js";
-import { DIALS, fitDials, toExample } from "../web/js/copy.js";
+import { DIALS, fitDials, movedBy, toExample } from "../web/js/copy.js";
 import {
   biggestDial, habitRate, NO_HABIT, noticed, OFFICIAL_SEED, PLAYERS, simulate,
 } from "./fake-players.js";
 
-const OTHER_SEEDS = Array.from({ length: 50 }, (_, i) => i + 1); // 1 to 50
+const OTHER_SEEDS = Array.from({ length: 50 }, (_, i) => i + 101); // 101 to 150
 const SEEDS = [OFFICIAL_SEED, ...OTHER_SEEDS];
 const EVERYONE = [...PLAYERS, NO_HABIT];
 const WORKERS = 4;
 
 function run(network, player, seed) {
   const { choices, decisions } = simulate(network, player, seed);
-  const { dials } = fitDials(choices.map((choice) => toExample(network, choice)));
+  // Every number in the report is a dial divided by its spread.
+  const dials = movedBy(fitDials(choices.map((choice) => toExample(network, choice))));
   const spots = player.rule ? habitRate(player, decisions).spots : 0;
   return { dials, spots, passed: Boolean(player.rule) && noticed(player, dials, DIALS) };
 }
@@ -54,7 +55,7 @@ const expectation = (player) => `${player.dial} ${player.sign > 0 ? "+" : "-"}`;
 
 function report(results) {
   console.log(`OFFICIAL RUN (seed ${OFFICIAL_SEED}, 30 rounds each)`);
-  console.log("spots = choices where the habit could show\n");
+  console.log("Numbers are dial / spread. spots = choices where the habit could show\n");
   line(["player", "should move", ...DIALS, "spots", "result"]);
   let officialPasses = 0;
   for (const [i, player] of PLAYERS.entries()) {
@@ -64,7 +65,7 @@ function report(results) {
   }
   console.log(`\n${officialPasses} of ${PLAYERS.length} passed. The target is 9.\n`);
 
-  console.log(`${OTHER_SEEDS.length} OTHER SEEDS (average dials)\n`);
+  console.log(`${OTHER_SEEDS.length} OTHER SEEDS (average dial / spread)\n`);
   line(["player", "should move", ...DIALS, "spots", "passed", "biggest dial when missed"]);
   const passesPerSeed = OTHER_SEEDS.map(() => 0);
   for (const [i, player] of PLAYERS.entries()) {
