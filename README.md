@@ -1,54 +1,87 @@
 # Beat My Liar
 
-A browser game of Liar's Dice where you play an AI that taught itself to bluff,
-then share a copy of it that bluffs like you.
+<!-- GAME CLIP: replace this line with a short recording, e.g. ![A round of Beat My Liar](docs/clip.gif) -->
+*Game clip coming soon.*
 
-**Status:** in development. Step 5 of 6: you can share your copy with a link.
+**[Play it in your browser](https://trishaagrawal31.github.io/beat-my-liar/)** (made for phones, no sign-up)
 
-## Play it on your computer
+Play Liar's Dice against an AI that taught itself to bluff, then send your friends a copy that bluffs like you.
 
-```bash
-python -m http.server 8000 --directory web
+## Test results
+
+| Test | Target | Result |
+| --- | --- | --- |
+| AI beats a random player, small mode (10,000 games) | about 90% | **95.3%** |
+| AI beats a careful player that only uses probability, 5 dice (10,000 games) | over 50% | **62.7%** |
+| JavaScript plays the same as Python (1,000 saved games) | all | **1,000 of 1,000** |
+| Copy spots the right habit in 10 fake players, first version | 9 of 10 | **6 of 10** (missed) |
+| Same test after a redesign, on new seeds | 9 of 10 | **10 of 10** (9.16 on average over 50 more runs) |
+| Copy predicts a real player better than the plain AI (40 rounds) | better | ___ (not measured yet) |
+
+The AI never trained against the random or careful player. Every number, how to reproduce it, and
+what it does *not* prove is in [docs/RESULTS.md](docs/RESULTS.md).
+
+## How the copy works
+
+**The AI.** A small neural network learned Liar's Dice by playing itself, and older versions of itself,
+on a laptop. It sees only its own dice and the bids. In games against itself, about 1 bid in 6 is a
+bluff it could have avoided.
+
+**The copy.** No second network is trained. The copy is the same AI with six dials:
+
+| Dial | What it notices |
+| --- | --- |
+| Bluffing | How often you bluff |
+| Size of lie | How far your bluffs go past what's likely |
+| Suspicion | How often you call "Liar!" |
+| Pressure | Bluffing when you're down to two dice |
+| Honest numbers | Bidding faces you really hold |
+| After being caught | Bluffing again right after you were caught |
+
+For each legal move:
+
+```
+score = log(the AI's chance of that move) + sum(dial × feature)
 ```
 
-Then open http://localhost:8000. To use a phone on the same Wi-Fi, open
-`http://YOUR-COMPUTER'S-IP:8000` instead.
+Softmax turns the scores back into chances. After you play, your browser finds the dials that make
+your real moves most likely, with a penalty that keeps a dial near zero until there is evidence for it.
+A bluff is a bid that is more likely false than true, given your own dice.
 
-It needs a browser from about 2022 or later (iOS 15.4, Chrome 98, Firefox 98).
+**The link.** Your copy is six numbers and a name, so it fits in the link itself. There is no
+server or account, and your games never leave your browser.
 
-## Run the Python side
+The full method, including what changed after the first test failed, is in [docs/COPY.md](docs/COPY.md).
 
-Needs Python 3.10 or newer. The game needs only the standard library.
+## Run it yourself
 
 ```bash
-python -m unittest discover -s tests     # run the tests
-python -m liars_dice.simulate            # 10,000 random games, checking every move
-python -m liars_dice.play                # play the careful player in your terminal
-python -m liars_dice.play --small        # small mode: 2 dice each, one round
+python -m http.server 8000 --directory web     # then open http://localhost:8000
+node --test tests_js/*.test.js                 # JavaScript tests (Node 21 or newer)
+python -m unittest discover -s tests           # Python tests (Python 3.10 or newer)
 ```
 
-Training and testing the AI also needs PyTorch (`pip install -r requirements-training.txt`):
+The game needs a browser from about 2022 or later (iOS 15.4, Chrome 98, Firefox 98).
+
+Training and measuring the AI also needs PyTorch (`pip install -r requirements-training.txt`):
 
 ```bash
-python -m training.evaluate full careful                        # 10,000 games against the careful player
-python -m training.train small                                  # train small mode (about 20 minutes)
-python -m training.train full --start-from models/small.pt      # then 5 dice (about 40 minutes)
+python -m training.evaluate full careful                      # 10,000 games against the careful player
+python -m training.train small                                # small mode, about 20 minutes
+python -m training.train full --start-from models/small.pt    # then 5 dice, about 40 minutes
+python -m training.export                                     # write the browser's copy of the networks
+node tests_js/measure-habits.js                               # the fake-player test in full
 ```
 
 Training replaces the networks in `models/`. Add `--out somewhere.pt` to keep them.
 
-`node --test tests_js/*.test.js` (Node 21 or newer) checks that the browser version matches Python.
-
-## Layout
+## What's where
 
 | Path | What it is |
 | --- | --- |
-| `liars_dice/` | Rules engine and baseline players |
-| `tests/` | Rule tests written without seeing the code, plus `test_tools.py` (tools), `test_training.py` and `test_learning.py` (the AI) |
-| `training/` | The network, self-play training and evaluation |
-| `models/` | Trained networks |
-| `docs/RESULTS.md` | Measured results |
-| `web/` | The browser game |
-| `tests_js/` | JavaScript tests, including 1,000 games saved from Python |
-| `docs/WEB.md` | How the browser game fits together |
-| `docs/RULES.md` | The rules and the interface both were written against |
+| `web/` | The browser game: plain HTML, CSS and JavaScript, no libraries |
+| `liars_dice/` | The rules in Python, two baseline players, and a terminal version (`python -m liars_dice.play`) |
+| `training/` | The network, self-play training, evaluation and export |
+| `models/` | The trained networks |
+| `tests/`, `tests_js/` | Python and JavaScript tests |
+| `docs/` | [Rules](docs/RULES.md), [browser design](docs/WEB.md), [the copy](docs/COPY.md), [results](docs/RESULTS.md) |
