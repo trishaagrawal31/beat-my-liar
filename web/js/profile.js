@@ -6,11 +6,17 @@ import { DIALS, fitDials, movedBy, rebuildObservation, toExample } from "./copy.
 export const FIRST_PROFILE = 10; // rounds before there is a rough profile
 export const FULL_PROFILE = 30; // rounds before it stops saying "still learning you"
 
-// How many spreads a dial must move before I'm told about it. In 1,000 simulated players with
+// How many spreads a dial must move before I'm told about it. In simulated players with
 // no habit, about 3 in 100 wrongly passed one of these after 30 rounds. Size of lie leans
 // below 0 for everybody, so going down needs more proof.
 const SURE = 2;
 const SURE_OF_SMALL_LIES = 2.5;
+
+// The dials are fitted together, so one can move just to make up for another. So I'm only told
+// about a dial if I can also see the difference in plain counts: 10 points between my
+// percentage and the House's, or a fifth of a die for the size of a lie.
+const VISIBLE_GAP = 0.1;
+const VISIBLE_GAP_IN_DICE = 0.2;
 
 // data is what storage.load() gives. networks is { small, full }.
 export function buildProfile(data, networks) {
@@ -30,9 +36,8 @@ export function buildProfile(data, networks) {
 function isSure({ key, moved, mine, house }) {
   const needed = key === "lieSize" && moved < 0 ? SURE_OF_SMALL_LIES : SURE;
   if (Math.abs(moved) < needed) return false;
-  // The dials are fitted together, so one can move to make up for another. Only say something
-  // if my plain count also differs from the House's in the same direction.
-  return moved > 0 ? mine > house : mine < house;
+  const gap = key === "lieSize" ? VISIBLE_GAP_IN_DICE : VISIBLE_GAP;
+  return (moved > 0 ? mine - house : house - mine) >= gap;
 }
 
 // --- Counting ----------------------------------------------------------------------------
@@ -84,6 +89,7 @@ function bluffRate(turns) {
 // Each gives my number, the House's number for the same turns, and the words.
 
 const percent = (share) => `${Math.round(share * 100)}%`;
+const few = (n) => (n === 0 ? "none" : `only ${n}`);
 const times = (n) => (n === 1 ? "once" : `${n} times`);
 const versus = (mine, house) => `You ${percent(mine)}, the House ${percent(house)}`;
 
@@ -94,7 +100,7 @@ const LINES = {
       mine, house, title: up ? "Born liar" : "Suspiciously honest",
       text: up
         ? `You bluffed on ${bluffs} of your ${bids} bids. Your trousers are a fire hazard.`
-        : `You bluffed on only ${bluffs} of your ${bids} bids. This is a lying game. You know that, right?`,
+        : `You bluffed on ${few(bluffs)} of your ${bids} bids. This is a lying game. You know that, right?`,
       note: versus(mine, house),
     };
   },
@@ -131,7 +137,7 @@ const LINES = {
       mine, house, title: up ? "Dangerous when cornered" : "Folds under pressure",
       text: up
         ? `Down to your last two dice, you bluffed on ${bluffs} of ${bids} bids. Nothing left to lose, apparently.`
-        : `Down to your last two dice, you bluffed on only ${bluffs} of ${bids} bids. A strange time to find your conscience.`,
+        : `Down to your last two dice, you bluffed on ${few(bluffs)} of ${bids} bids. A strange time to find your conscience.`,
       note: versus(mine, house),
     };
   },
@@ -144,7 +150,7 @@ const LINES = {
       mine, house, title: up ? "Open book" : "Disowns own dice",
       text: up
         ? `${held} of your ${bids.length} bids were on a face you held. You may as well play with your dice showing.`
-        : `Only ${held} of your ${bids.length} bids were on a face you held. Your own dice feel betrayed.`,
+        : `${held === 0 ? "None" : `Only ${held}`} of your ${bids.length} bids were on a face you held. Your own dice feel betrayed.`,
       note: versus(mine, house),
     };
   },
@@ -154,7 +160,7 @@ const LINES = {
       mine, house, title: up ? "No shame" : "Lesson learned",
       text: up
         ? `Right after being caught, you bluffed again on ${bluffs} of ${bids} bids. Shame isn't one of your dice.`
-        : `Right after being caught, you bluffed on only ${bluffs} of ${bids} bids. The telling-off worked.`,
+        : `Right after being caught, you bluffed on ${few(bluffs)} of ${bids} bids. The telling-off worked.`,
       note: versus(mine, house),
     };
   },

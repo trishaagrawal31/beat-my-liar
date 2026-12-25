@@ -60,3 +60,49 @@ test("it is rough before 30 rounds, and copes with no choices at all", () => {
   assert.deepEqual(empty.lines, []);
   assert.equal(profileOf(NO_HABIT, 1).rough, false);
 });
+
+// Work the counts out again here, from the saved choices alone.
+const isBid = ({ move }) => move !== "liar";
+const held = ({ dice, move }) => dice.filter((die) => die === move[1]).length;
+const isBluff = (choice) => isBid(choice)
+  && probabilityBidTrue(choice.dice, choice.opponentDice, { quantity: choice.move[0], face: choice.move[1] }) < 0.5;
+const share = (choices, test) => `You ${Math.round(100 * choices.filter(test).length / choices.length)}%,`;
+
+test("every line's numbers match the saved choices, and its words match its numbers", () => {
+  let checked = 0;
+  for (const who of PLAYERS) {
+    for (let seed = 500; seed < 505; seed++) {
+      const { choices, lines } = profileOf(who, seed);
+      const bids = choices.filter(isBid);
+      const bluffs = bids.filter(isBluff);
+      const mine = {
+        bluffing: share(bids, isBluff),
+        suspicion: share(choices.filter((choice) => choice.bids.length > 0), (choice) => !isBid(choice)),
+        honest: share(bids, held),
+        pressure: share(bids.filter(({ dice }) => dice.length <= 2), isBluff),
+        afterCaught: share(bids.filter(({ afterCaught }) => afterCaught), isBluff),
+      };
+      for (const { key, moved, note, text } of lines) {
+        checked += 1;
+        if (key === "lieSize") {
+          const overshoot = bluffs.map((c) => c.move[0] - held(c) - c.opponentDice / 6);
+          const average = overshoot.reduce((a, b) => a + b, 0) / overshoot.length;
+          assert.ok(text.includes(`${average.toFixed(1)} dice`), text);
+          continue;
+        }
+        assert.ok(note.startsWith(mine[key]), `${key}: ${note} but ${mine[key]}`);
+        const [me, house] = note.match(/\d+/g).map(Number);
+        assert.ok((me - house) * Math.sign(moved) >= 9, `${text} ${note}`); // 10, less rounding
+      }
+      const sizes = lines.map(({ moved }) => Math.abs(moved));
+      assert.deepEqual(sizes, [...sizes].sort((a, b) => b - a)); // clearest first
+    }
+  }
+  assert.ok(checked > 50);
+});
+
+test("a habitual bluffer is called a liar and an honest player isn't", () => {
+  const title = (name) => profileOf(player(name), 600).lines.find(({ key }) => key === "bluffing")?.title;
+  assert.equal(title("Bluffs a lot"), "Born liar");
+  assert.notEqual(title("Hardly ever bluffs"), "Born liar");
+});

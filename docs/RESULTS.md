@@ -84,8 +84,8 @@ habit at all still moves some dials: "size of lie" leans to -1.27 spreads on ave
 **Not measured yet.** It needs 40 real rounds, then `lab.html` shows the result.
 
 What to expect, from simulated players: with 10 test rounds the verdict is often "about the same" even
-when the copy works. Out of 100 simulated players each, it said "better" for 81 who bluff a lot,
-and wrongly for 5 with no habit.
+when the copy works. Among simulated players it said "better" for 153 of 200 who bluff a lot, and
+wrongly for 15 of 500 with no habit.
 
 ## How the shared copy plays (step 5)
 

@@ -88,22 +88,27 @@ export function showLoadError() {
   announce("The AI couldn't be loaded. Check your connection and try again.");
 }
 
-// name is null for the House. A friend's name comes from a link, so it is only ever written
+// copy is null for the House. A friend's name comes from a link, so it is only ever written
 // with textContent, which can't turn it into HTML.
-export function setRival(name) {
-  const copy = name === "You" ? "Your copy" : `${name}'s copy`;
-  rival = name === null ? HOUSE
-    : { start: copy, inside: name === "You" ? "your copy" : copy, short: "Copy" };
+export function setRival(copy) {
+  if (!copy) rival = HOUSE;
+  else if (copy.mine) rival = { start: "Your copy", inside: "your copy", short: "Copy" };
+  else {
+    const title = `${copy.name}'s copy`;
+    rival = { start: title, inside: title, short: "Copy", friend: copy.name };
+  }
+  $("rules-rival").textContent = rival.inside;
   $("suspicion-title").textContent = `${rival.start}'s hunch that your bid was false`;
 }
 
 export function showStart({ rounds, firstProfile, fullProfile }) {
+  if ($("confirm").open) $("confirm").close(); // going back can leave a question behind
   showView("start");
   window.scrollTo(0, 0);
   const isCopy = rival !== HOUSE;
   $("pitch").textContent = isCopy
-    ? `You're up against ${rival.inside}: an AI that learned to bluff the way they do.`
-    : "Liar's Dice against an AI that taught itself to bluff. It's learning to bluff like you.";
+    ? `${rival.friend} played this game until it learned to bluff like them. Can you beat ${rival.inside}?`
+    : pitchText(rounds, firstProfile);
   $("open-profile").hidden = isCopy;
   $("make-own").hidden = !isCopy;
   $("open-profile").disabled = rounds < firstProfile;
@@ -115,6 +120,14 @@ export function showStart({ rounds, firstProfile, fullProfile }) {
   $("forget").hidden = rounds === 0;
   $("how-to").open = rounds === 0; // new players see the rules straight away
   announce("");
+}
+
+function pitchText(rounds, firstProfile) {
+  const pitch = "Liar's Dice against an AI that taught itself to bluff.";
+  if (rounds >= firstProfile) return `${pitch} You've got a copy to send to a friend.`;
+  const left = firstProfile - rounds;
+  return `${pitch} Play ${left} ${rounds ? "more " : ""}${left === 1 ? "round" : "rounds"} and you get `
+    + "a copy that bluffs like you, to send to a friend.";
 }
 
 function progressText(rounds, firstProfile, fullProfile) {
@@ -322,7 +335,7 @@ export function showResult(view, result) {
   $("next").hidden = result.gameOver;
   $("again").hidden = !result.gameOver;
   // The second button is the best next step: a friend makes a copy, I look at my profile.
-  const isFriendsCopy = rival !== HOUSE && rival.start !== "Your copy";
+  const isFriendsCopy = Boolean(rival.friend);
   $("own").hidden = !result.gameOver || !isFriendsCopy;
   $("see-profile").hidden = !result.gameOver || isFriendsCopy || !result.canSeeProfile;
   $("home").hidden = !result.gameOver || !$("own").hidden || !$("see-profile").hidden;

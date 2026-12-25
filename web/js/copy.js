@@ -86,6 +86,13 @@ export function playingChances(baseChances, observation, dials, situation) {
   return chances.map((chance) => chance / total);
 }
 
+// What the network thinks when it plays as somebody. No dials means it plays as itself.
+export function thinkAs(dials, network, observation, situation) {
+  const { chances, doubt } = think(network, observation);
+  if (!dials) return { chances, doubt };
+  return { chances: playingChances(chances, observation, dials, situation), doubt };
+}
+
 // --- Learning from saved choices ----------------------------------------------------------
 
 // What I could see when I made a saved choice, in the shape the game gives it.

@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { chooseMove, encode, makeNetwork, moveToNumber, numberToMove, think } from "../web/js/ai.js";
 import {
   averageLogLoss, copyChances, DIALS, fitCost, fitDials, moveFeatures, NO_DIALS,
-  playingChances, rebuildObservation, slopeAndCurvature, toExample,
+  playingChances, rebuildObservation, slopeAndCurvature, thinkAs, toExample,
 } from "../web/js/copy.js";
 import { Game, LIAR, probabilityBidTrue } from "../web/js/game.js";
 import { describeChoice, wasCaughtBluffing } from "../web/js/record.js";
@@ -294,5 +294,29 @@ test("when playing, the copy never makes an absurd bid and always has a move", (
           { quantity, face }) >= 0.02);
       });
     }
+  }
+});
+
+test("playing as somebody turns their dials, and playing as nobody is the plain AI", () => {
+  const observation = new Game({ starter: 0, hands: [[1, 1, 2, 2, 3], [4, 4, 5, 5, 6]] }).observation(0);
+  const plain = think(full, observation).chances;
+  assert.deepEqual(thinkAs(null, full, observation, situation()).chances, plain);
+
+  const isBluff = (number) => moveFeatures(observation, numberToMove(number), situation())[0] === 1;
+  const bluffing = (dials, changes) => thinkAs(dials, full, observation, situation(changes)).chances
+    .reduce((sum, chance, number) => sum + (chance > 0 && isBluff(number) ? chance : 0), 0);
+  assert.ok(bluffing(dial("bluffing", 3)) > bluffing(NO_DIALS) + 0.2);
+  assert.ok(bluffing(dial("bluffing", -3)) < bluffing(NO_DIALS));
+  // Dial 6 only works in the round after being caught.
+  assert.equal(bluffing(dial("afterCaught", 3)), bluffing(NO_DIALS));
+  assert.ok(bluffing(dial("afterCaught", 3), { afterCaught: true }) > bluffing(NO_DIALS) + 0.2);
+});
+
+test("only bids under 2% are skipped when playing", () => {
+  const observation = new Game({ starter: 0, hands: [[1, 1, 2, 2, 3], [4, 4, 5, 5, 6]] }).observation(0);
+  const chances = playingChances(think(full, observation).chances, observation, NO_DIALS, situation());
+  for (const move of observation.legalMoves) {
+    const possible = probabilityBidTrue(observation.myDice, 5, move) >= 0.02;
+    assert.equal(chances[moveToNumber(move)] > 0, possible, JSON.stringify(move));
   }
 });

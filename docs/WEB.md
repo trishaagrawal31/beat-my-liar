@@ -72,11 +72,12 @@ are never counted.
 
 - After 10 rounds there is a rough one marked "still learning you". The mark goes at 30.
 - A dial gets a line only if it moved at least 2 spreads (2.5 for "size of lie" going down,
-  which leans that way for everybody) and my plain count differs from the House's in the same
-  direction. In 1,000 simulated players with no habit, about 3% wrongly passed the first rule.
+  which leans that way for everybody) and the difference shows in plain counts too: at least 10
+  points between my percentage and the House's, or 0.2 dice for the size of a lie. About 3% of
+  simulated players with no habit pass the first rule alone.
 
 ## The link
 
-`index.html#1~120,-35,0,48,-200,15~Trisha`: a version, the six dials times 100, and a name of at
+`index.html#1.120.-35.0.48.-200.15.Trisha`: a version, the six dials times 100, and a name of at
 most 20 characters. Browsers never send the part after `#` to the server. A link that isn't
 exactly this shape, or has a dial past 6, is refused. The name is only ever shown as plain text.

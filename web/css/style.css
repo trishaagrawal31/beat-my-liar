@@ -209,7 +209,7 @@ dialog :focus-visible { outline-color: #14499c; }
 .start-dice .die:nth-child(2) { transform: translateY(-9px) rotate(9deg); }
 .start-dice .die:nth-child(3) { transform: translateY(3px) rotate(24deg); }
 
-.pitch { max-width: 300px; margin-top: 8px; font-size: 18px; text-align: center; text-wrap: balance; }
+.pitch { max-width: 320px; margin-top: 8px; font-size: 18px; text-align: center; text-wrap: balance; }
 .start-buttons { display: grid; gap: 10px; width: 100%; }
 .start-buttons .button { justify-content: space-between; min-height: 60px; padding-inline: 20px; font-size: 22px; text-align: left; }
 
@@ -278,7 +278,7 @@ dialog :focus-visible { outline-color: #14499c; }
 .topbar h1 { font-size: 17px; }
 
 .hand { display: grid; gap: 6px; padding: 0 12px; }
-.hand-label, .bid-owner, .status, .pitch { overflow-wrap: anywhere; }
+.hand-label, .bid-owner, .status, .pitch, .receipt, .how-to { min-width: 0; overflow-wrap: anywhere; }
 .hand-label { color: var(--cream-dim); font-size: 14px; line-height: 1.2; text-align: center; }
 
 .middle {
@@ -385,7 +385,7 @@ dialog :focus-visible { outline-color: #14499c; }
 .match { box-shadow: 0 0 0 4px var(--whisky), 0 0 20px 4px rgb(255 180 60 / .6); }
 .dim { opacity: .5; }
 
-.result { display: grid; gap: 12px; }
+.result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .receipt {
   padding: 14px 16px 18px;
   color: var(--ink);

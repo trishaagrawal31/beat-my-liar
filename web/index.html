@@ -44,7 +44,7 @@
           Quick game <small>2 dice, 1 round</small>
         </button>
         <button type="button" id="open-profile" class="button quiet" data-action="profile">
-          Liar profile <small id="profile-progress"></small>
+          Your copy <small id="profile-progress"></small>
         </button>
         <button type="button" id="make-own" class="button quiet" data-action="mine">Make your own copy</button>
       </div>
@@ -52,7 +52,7 @@
       <details id="how-to" class="how-to">
         <summary>How to play</summary>
         <ul>
-          <li>You and the House (that's the AI) each roll dice and hide them.</li>
+          <li>You and <span id="rules-rival"></span> each roll dice and hide them.</li>
           <li>Take turns bidding on <em>both hands together</em>. “3 fives” means at least three
             dice on the table show a five.</li>
           <li>Each bid must go up: more dice of any face, or the same number of a higher face.</li>

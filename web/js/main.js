@@ -1,8 +1,8 @@
 // Runs a game: connects the rules (game.js), the AI (ai.js), the screen and saving.
 
 import { Game, LIAR } from "./game.js";
-import { loadNetwork, think, chooseMove } from "./ai.js";
-import { playingChances } from "./copy.js";
+import { loadNetwork, chooseMove } from "./ai.js";
+import { thinkAs } from "./copy.js";
 import { buildProfile, FIRST_PROFILE, FULL_PROFILE } from "./profile.js";
 import { describeChoice, wasCaughtBluffing } from "./record.js";
 import { cleanName, makeLink, readLink } from "./share.js";
@@ -20,7 +20,7 @@ const REVEAL_TIME = 1000;
 // waiting on the old game sees that it is no longer current and stops.
 let table = null;
 
-// The copy I'm playing, { name, dials }, or null for the House itself. In this file "the House"
+// The copy I'm playing, { name, dials, mine }, or null for the House itself. In this file "the House"
 // means whoever sits opposite me.
 let rival = null;
 let profile = null; // the last profile shown, whose dials go into my link
@@ -38,10 +38,8 @@ async function getNetwork(small) {
 // The one place where the House's chances are worked out. A copy is the same AI with its dials
 // turned. Either way it is only given what a player may know.
 function askTheHouse(network, observation) {
-  const { chances, doubt } = think(network, observation);
-  if (!rival) return { chances, doubt };
   const situation = { small: table.small, afterCaught: table.houseWasCaught };
-  return { chances: playingChances(chances, observation, rival.dials, situation), doubt };
+  return thinkAs(rival?.dials, network, observation, situation);
 }
 
 // --- Starting and leaving ------------------------------------------------------------
@@ -84,7 +82,7 @@ function leaveTable() {
 
 function goHome() {
   leaveTable();
-  screen.setRival(rival?.name ?? null);
+  screen.setRival(rival);
   screen.showStart({
     rounds: storage.load().rounds, firstProfile: FIRST_PROFILE, fullProfile: FULL_PROFILE,
   });
@@ -113,7 +111,7 @@ async function openProfile() {
   screen.showLoading();
   try {
     const [small, full] = await Promise.all([getNetwork(true), getNetwork(false)]);
-    if (table) return; // I started a game while it loaded
+    if (table || rival) return; // I went somewhere else while it loaded
     profile = buildProfile(data, { small, full });
     screen.showProfile({ ...profile, fullProfile: FULL_PROFILE });
   } catch (error) {
@@ -123,8 +121,8 @@ async function openProfile() {
 }
 
 function playMyCopy() {
-  rival = { name: "You", dials: profile.dials };
-  screen.setRival(rival.name);
+  rival = { mine: true, dials: profile.dials };
+  screen.setRival(rival);
   startGame(false);
 }
 
