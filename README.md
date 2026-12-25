@@ -16,6 +16,7 @@ Play Liar's Dice against an AI that taught itself to bluff, then send your frien
 | JavaScript plays the same as Python (1,000 saved games) | all | **1,000 of 1,000** |
 | Copy spots the right habit in 10 fake players, first version | 9 of 10 | **6 of 10** (missed) |
 | Same test after a redesign, on new seeds | 9 of 10 | **10 of 10** (9.16 on average over 50 more runs) |
+| Claude Sonnet 5.6 against the AI, 5 dice (20 games) | none set | **AI won 8, Claude won 12** (too few games to say who is better) |
 | Copy predicts a real player better than the plain AI (40 rounds) | better | ___ (not measured yet) |
 
 The AI never trained against the random or careful player. How each number was measured, and what it

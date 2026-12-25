@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { Game } from "../web/js/game.js";
+import { Game, probabilityBidTrue } from "../web/js/game.js";
 import { makeLink } from "../web/js/share.js";
 import { Table } from "./table.js";
 
@@ -40,7 +40,9 @@ async function playToTheEnd(text) {
       continue;
     }
     const [quantity, face] = current.slice(1).map(Number);
-    const most = Number(text.match(/most dice you can bid is (\d+)/)[1]);
+    const [mine, theirs] = [text.match(/Your dice: ([\d ]+)/)[1].split(" ").length,
+      Number(text.match(/has (\d) (?:die|dice), hidden/)[1])];
+    const most = mine + theirs;
     const next = face < 6 ? { quantity, face: face + 1 } : { quantity: quantity + 1, face: 1 };
     ({ text } = quantity * 2 > most ? await call("call_liar") : await call("bid", next));
   }
@@ -85,7 +87,10 @@ test("full and quick games can be finished, and the server keeps the score", asy
   const { text } = await call("stats");
   assert.match(text, /3 finished games/);
   const log = readFileSync(LOG, "utf8").trim().split("\n").map((line) => JSON.parse(line));
-  assert.deepEqual(log.map(({ result }) => result === "abandoned"), [true, false, false, false, true]);
+  assert.deepEqual(log.map(({ result }) => (["won", "lost"].includes(result) ? "ended" : result)),
+    ["started", "abandoned", "started", "ended", "started", "ended", "started", "ended",
+      "started", "abandoned", "started"]);
+  assert.match(text, /still being played/);
 });
 
 test("a share link brings somebody's copy, and a broken one is refused", async () => {
@@ -94,6 +99,17 @@ test("a share link brings somebody's copy, and a broken one is refused", async (
   assert.match(text, /against Trisha's copy/);
   await playToTheEnd(text);
   assert.equal((await call("new_game", { copy_link: "https://example.com/#1.2.3" })).isError, true);
+  // Neither an empty link nor a misspelt option may quietly become a game against the House.
+  assert.equal((await call("new_game", { copy_link: "" })).isError, true);
+  assert.equal((await call("new_game", { link })).isError, true);
+});
+
+test("moves sent without waiting are played in order", async () => {
+  let text;
+  do ({ text } = await call("new_game", { quick: true })); while (!text.includes("you open"));
+  const [bid, liar] = await Promise.all([call("bid", { quantity: 4, face: 6 }), call("call_liar")]);
+  assert.match(bid.text, /ROUND OVER/); // nothing beats that bid, so the House has to call it
+  assert.match(liar.text, /game is over/);
 });
 
 test("the opponent's dice are never told before the round ends", () => {
@@ -116,4 +132,95 @@ test("the opponent's dice are never told before the round ends", () => {
       assert.equal(told.split("Theirs were").length - 1, table.game.history.length);
     }
   }
+});
+
+// --- Exact texts, on dice chosen by hand -------------------------------------------------
+
+// A table where a chosen deal has just been made.
+function deal({ starter, hands, small = false, link = null }) {
+  const table = new Table();
+  table.newGame({ small, link });
+  table.game = small ? Game.small({ starter, hands }) : new Game({ starter, hands });
+  return table;
+}
+const linkWith = (dials) => makeLink("https://example.com/", { name: "Ann", dials });
+
+test("a caught bluff of mine is told exactly right", () => {
+  const table = deal({ starter: 0, hands: [[6, 6, 6, 6, 1], [2, 3, 4, 5, 6]] });
+  assert.deepEqual(table.bid(10, 6).split("\n").slice(0, 4), [
+    'The House calls "Liar!"',
+    "ROUND OVER. The House called your bid of 10 x 6s. The real count was 5, so the bid was false.",
+    "Your dice were 1 6 6 6 6. Theirs were 2 3 4 5 6.",
+    "You lose a die.",
+  ]);
+  assert.match(table.look(), /Your dice: \d \d \d \d\. The House has 5 dice, hidden/);
+  assert.equal(table.houseWasCaught, false);
+});
+
+test("a caught bluff of the House is told exactly right, and remembered", () => {
+  const table = deal({ starter: 1, hands: [[6, 1, 1, 1, 1], [2, 2, 3, 3, 4]] });
+  table.game.play({ quantity: 4, face: 6 });
+  assert.equal(table.look(), [
+    "Round 1. It is your turn.",
+    "Your dice: 1 1 1 1 6. The House has 5 dice, hidden.",
+    "Bids this round: them 4 x 6s.",
+    "Raise 4 x 6s (bid 5 to 10 of any face), or call liar.",
+  ].join("\n"));
+  const lines = table.callLiar().split("\n");
+  assert.deepEqual(lines.slice(0, 3), [
+    "ROUND OVER. You called their bid of 4 x 6s. The real count was 1, so the bid was false.",
+    "Your dice were 1 1 1 1 6. Theirs were 2 2 3 3 4.",
+    "The House loses a die.",
+  ]);
+  // The House starts the next round, with one die fewer, and still doesn't show its hand.
+  assert.match(lines[3], /^The House bids \d+ x \ds\.$/);
+  assert.match(lines.slice(4).join("\n"), /Bids this round: them [^.]+\./);
+});
+
+test("winning and losing are said and recorded the right way round", () => {
+  for (const [face, text, result] of [[6, "YOU WIN THE GAME.", "won"], [5, "YOU LOSE THE GAME.", "lost"]]) {
+    // Three dice show the face. The House bids four of them (false) or three (true), and I call.
+    const table = deal({ starter: 1, small: true, hands: [[face, face], [face, 1]] });
+    table.game.play({ quantity: face === 6 ? 4 : 3, face });
+    assert.ok(table.callLiar().includes(text));
+    assert.deepEqual(table.records, [{ opponent: "The House", small: true, result, rounds: 1 }]);
+  }
+});
+
+test("a copy plays by its own dials", () => {
+  const callsIn20 = (suspicion) => {
+    let calls = 0;
+    for (let i = 0; i < 20; i++) {
+      const table = deal({ starter: 0, link: linkWith([0, 0, suspicion, 0, 0, 0]), hands: [[1, 1, 2, 3, 4], [2, 3, 4, 5, 6]] });
+      calls += table.bid(3, 1).startsWith('Ann\'s copy calls "Liar!"');
+    }
+    return calls;
+  };
+  assert.ok(callsIn20(6) >= 18);
+  assert.ok(callsIn20(-6) <= 5);
+});
+
+test("a copy remembers being caught when it chooses its next move", () => {
+  const link = linkWith([0, 0, 0, 0, 0, 6]); // bluffs right after being caught, if anything works
+  let bluffs = 0;
+  for (let i = 0; i < 20; i++) {
+    const table = deal({ starter: 1, link, hands: [[6, 1, 1, 1, 1], [2, 2, 3, 3, 4]] });
+    table.game.play({ quantity: 4, face: 6 });
+    table.callLiar();
+    const { bid } = table.game.bids[0];
+    bluffs += probabilityBidTrue(table.game.hands[1], 5, bid) < 0.5;
+  }
+  assert.ok(bluffs >= 15, `${bluffs} of 20`);
+});
+
+test("each mode uses its own network", () => {
+  for (const [small, unused] of [[true, "full"], [false, "small"]]) {
+    const table = new Table();
+    table.networks[unused] = null; // using it would crash
+    for (let i = 0; i < 10; i++) assert.match(table.newGame({ small }), small ? /2 dice each/ : /5 dice each/);
+  }
+});
+
+test("a log that can't be written is reported before any game starts", () => {
+  assert.throws(() => new Table({ logFile: join(tmpdir(), "no", "such", "folder", "x.jsonl") }));
 });

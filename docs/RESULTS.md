@@ -103,3 +103,20 @@ can be off by about 6 points. Command: `node tests_js/measure-copies.js`
 
 None of them made a bid with under a 2% chance of being true. A copy is meant to play like someone, not
 to play well: a strong bluffing habit costs it games.
+
+## Claude against the AI
+
+*One-off.* Claude Sonnet 5.6 played 20 full games against the 5-dice AI through the MCP server.
+**Claude won 12 and the AI won 8.**
+
+- The rules of the match were set before the first game: 20 games, abandoned ones count as losses, and the
+  score comes from the server's log. No game was abandoned.
+- Four separate Claude sessions played 5 games each. They had only the game's tools, so they could not
+  read files or see hidden dice.
+- **This does not show that Claude is better.** With 20 games, its true win rate could be anywhere from
+  39% to 78% (95% Wilson interval).
+- Claude's "Liar!" calls were right 52 times out of 93, and the AI's 18 out of 44. By this project's
+  definition, 29 of Claude's 164 bids were bluffs (18%).
+- The log is [mcp/results/claude-sonnet-5-6.jsonl](../mcp/results/claude-sonnet-5-6.jsonl), one line per game.
+  The server was improved after the match (clearer hints, and games are now also logged when they start).
+  The rules, the AI and the scoring did not change.

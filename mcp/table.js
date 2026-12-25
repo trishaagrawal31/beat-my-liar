@@ -21,24 +21,26 @@ const readNetwork = (name) => makeNetwork(
 export class Refused extends Error {}
 
 export class Table {
-  // `logFile`, if given, gets one line per game, so that a score never rests on the
-  // agent's word.
+  // `logFile`, if given, gets a line when a game starts and another when it ends, so that a
+  // score never rests on the agent's word, even if the agent disconnects halfway.
   constructor({ random = Math.random, logFile = null } = {}) {
     this.random = random;
     this.logFile = logFile;
+    if (logFile) appendFileSync(logFile, ""); // fail now, not in the middle of a game
     this.networks = { small: readNetwork("small"), full: readNetwork("full") };
     this.game = null;
-    this.records = []; // every game that was started: { opponent, small, result, rounds }
+    this.records = []; // one per ended game: { opponent, small, result, rounds }
   }
 
   newGame({ small = false, link = null } = {}) {
-    const copy = link ? readCopy(link) : null; // checked first, so a bad link changes nothing
+    const copy = link === null ? null : readCopy(link); // checked first, so a bad link changes nothing
     this.#abandon();
     this.small = small;
     this.dials = copy?.dials ?? null;
     this.opponent = copy ? `${copy.name}'s copy` : "The House";
     this.houseWasCaught = false;
     this.game = small ? Game.small({ random: this.random }) : new Game({ random: this.random });
+    this.#log({ opponent: this.opponent, dials: this.dials, small, result: "started" });
     return [`New ${small ? "quick game: 2 dice each, one round" : "game: 5 dice each"}, against ${this.opponent}.`,
       ...this.#letHousePlay(), this.look()].join("\n");
   }
@@ -47,7 +49,7 @@ export class Table {
   look() {
     if (!this.game) throw new Refused("There is no game yet. Call new_game first.");
     if (this.game.winner !== null) return "The game is over. Call new_game to play again.";
-    const { myDice, opponentDiceCount, currentBid, bids, legalMoves } = this.game.observation(AGENT);
+    const { myDice, opponentDiceCount, currentBid, bids } = this.game.observation(AGENT);
     const lines = [
       `Round ${this.game.history.length + 1}. It is your turn.`,
       `Your dice: ${show(myDice)}. ${this.opponent} has ${dice(opponentDiceCount)}, hidden.`,
@@ -55,9 +57,13 @@ export class Table {
         `${player === AGENT ? "you" : "them"} ${describe(bid)}`).join(", ")}.`,
     ];
     if (currentBid) {
-      const canRaise = legalMoves.length > 1;
-      lines.push(canRaise
-        ? `Raise ${describe(currentBid)} (a higher quantity of any face, or ${currentBid.quantity} of a higher face), or call liar. The most dice you can bid is ${myDice.length + opponentDiceCount}.`
+      const { quantity, face } = currentBid;
+      const most = myDice.length + opponentDiceCount;
+      const raises = [];
+      if (quantity < most) raises.push(`${quantity + 1} to ${most} of any face`);
+      if (face < 6) raises.push(`${quantity} of a face above ${face}`);
+      lines.push(raises.length > 0
+        ? `Raise ${describe(currentBid)} (bid ${raises.join(", or ")}), or call liar.`
         : "No higher bid is possible, so you can only call liar.");
     } else {
       lines.push(`Bid any quantity from 1 to ${myDice.length + opponentDiceCount} of any face from 1 to 6.`);
@@ -75,13 +81,14 @@ export class Table {
 
   stats() {
     const finished = this.records.filter(({ result }) => result !== "abandoned");
-    if (this.records.length === 0) return "No games finished yet.";
+    const playing = this.game && this.game.winner === null ? ["One game is still being played."] : [];
+    if (this.records.length === 0) return ["No games finished yet.", ...playing].join("\n");
     const lines = [...new Set(this.records.map(kind))].map((name) => {
       const count = (result) =>
         this.records.filter((record) => kind(record) === name && record.result === result).length;
       return `${name}: you won ${count("won")} and lost ${count("lost")}, and abandoned ${count("abandoned")}.`;
     });
-    return [`${finished.length} finished ${finished.length === 1 ? "game" : "games"}.`, ...lines].join("\n");
+    return [`${finished.length} finished ${finished.length === 1 ? "game" : "games"}.`, ...lines, ...playing].join("\n");
   }
 
   #play(move) {
@@ -137,7 +144,11 @@ export class Table {
       opponent: this.opponent, small: this.small, result, rounds: this.game.history.length,
     };
     this.records.push(record);
-    if (this.logFile) appendFileSync(this.logFile, `${JSON.stringify(record)}\n`);
+    this.#log(record);
+  }
+
+  #log(line) {
+    if (this.logFile) appendFileSync(this.logFile, `${JSON.stringify(line)}\n`);
   }
 }
 

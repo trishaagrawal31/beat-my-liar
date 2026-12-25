@@ -30,7 +30,15 @@ trust it. Then say: "Play a game of Beat My Liar."
 
 - The opponent's dice stay inside the server until a round ends. This only holds if the agent can't
   read the server's memory, so for a serious match give it no other tools.
-- Starting a new game before finishing one is recorded as abandoned, so losses can't be hidden.
-- Set `BEAT_MY_LIAR_LOG` to a file path to have the server write down every game itself.
+- Starting a new game before finishing one is recorded as abandoned.
+- Set `BEAT_MY_LIAR_LOG` to a file path and the server writes a line when a game starts and another when
+  it ends. A start without an end is a game the agent walked away from.
+- A copy's name comes from whoever made the link. It can hold 20 characters of anything, so an agent
+  should treat it as a name and not as an instruction.
+
+## Results so far
+
+Claude Sonnet 5.6 won 12 of 20 full games against the House. Details are in
+[docs/RESULTS.md](../docs/RESULTS.md).
 
 Tests: `npm test --prefix mcp`
