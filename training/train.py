@@ -1,7 +1,7 @@
 """Teach the network by letting it play itself.
 
     python -m training.train small      # 2 dice each
-    python -m training.train full       # 1 to 5 dice each, starting from the small network
+    python -m training.train full --start-from models/small.pt      # 1 to 5 dice each
 
 Practice is on single rounds, not whole games. Exactly one player loses each round,
 and what follows depends only on who lost. So winning the most rounds is the same as
@@ -25,8 +25,11 @@ ROUNDS_PER_STEP = 2048
 OLD_VERSION_SHARE = 0.3  # part of each batch that is played against an older version
 SAVE_OLD_EVERY = 100
 MAX_OLD_VERSIONS = 30
-SETTINGS = {"small": dict(steps=3000, lr=1e-3), "full": dict(steps=6000, lr=1e-3)}
-ENTROPY = (0.15, 0.03)  # the bonus at the start and at the end
+SETTINGS = {
+    # entropy: the bonus at the start and at the end
+    "small": dict(steps=3000, lr=1e-3, entropy=(0.15, 0.03)),
+    "full": dict(steps=6000, lr=1e-3, entropy=(0.08, 0.02)),
+}
 
 
 def deal_counts(mode, n):
@@ -79,11 +82,12 @@ def loss_for(net, batch, entropy_bonus):
     return loss, (value_loss.item(), doubt_loss.item(), entropy.item())
 
 
-def train(mode, start_from=None, steps=None, seed=0, out=None, entropy=ENTROPY):
+def train(mode, start_from=None, steps=None, seed=0, out=None, entropy=None):
     torch.manual_seed(seed)
     random.seed(seed)
     torch.set_num_threads(2)  # more than this is slower for a network this small
     steps = steps or SETTINGS[mode]["steps"]
+    entropy = entropy or SETTINGS[mode]["entropy"]
     out = out or f"models/{mode}.pt"
     net = load_network(start_from).train() if start_from else LiarNet()
     optimizer = torch.optim.Adam(net.parameters(), lr=SETTINGS[mode]["lr"])
@@ -125,6 +129,6 @@ if __name__ == "__main__":
     parser.add_argument("--steps", type=int)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--out", help="where to save the network")
-    parser.add_argument("--entropy", type=float, nargs=2, default=ENTROPY, metavar=("START", "END"))
+    parser.add_argument("--entropy", type=float, nargs=2, metavar=("START", "END"))
     args = parser.parse_args()
     train(args.mode, args.start_from, args.steps, args.seed, args.out, args.entropy)
