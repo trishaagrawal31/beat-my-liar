@@ -44,3 +44,32 @@ Command: `node --test tests_js/*.test.js`
 - All 1,000 saved games (18,631 moves) replay exactly, including every list of legal moves.
 - Over 2,000 positions, the largest difference in any move chance is 0.0000096, and in the
   suspicion 0.0000033.
+
+## The copy: ten fake players (step 4)
+
+Command: `node tests_js/measure-habits.js`. The players, seeds and pass rule were fixed before
+any result was seen.
+
+**Target missed: 6 of 10 passed on the official seed (2026). The target is 9.**
+Over 50 other seeds the average is 7.98 of 10, and 15 of the 50 reached 9.
+
+| Fake player | Right dial | Official run | 50 other seeds |
+| --- | --- | --- | --- |
+| Bluffs a lot | Bluffing + | pass | 100% |
+| Hardly ever bluffs | Bluffing − | miss | 64% |
+| Tells huge lies | Size of lie + | miss | 0% |
+| Only tells small lies | Size of lie − | miss | 52% |
+| Calls Liar a lot | Suspicion + | pass | 100% |
+| Hardly ever calls Liar | Suspicion − | pass | 100% |
+| Bluffs when cornered | Pressure + | pass | 96% |
+| Loves its own faces | Honest numbers + | miss | 86% |
+| Avoids its own faces | Honest numbers − | pass | 100% |
+| Bluffs after being caught | After being caught + | pass | 100% |
+
+Why: "size of lie" is measured in dice and can reach about 9, while every other feature is 0
+or 1, so its dial stays small. It also overlaps with "bluffing". Playing more rounds does not
+fix it. With no habit at all, the largest of the six dials averages 0.74 from luck alone.
+
+## The copy: real player (step 4)
+
+Not measured yet. It needs 40 real rounds, then `web/lab.html` shows the result.
