@@ -130,7 +130,8 @@ export function fitDials(examples) {
   // to the bottom of that bowl. It nearly always needs under 10 jumps; 100 is a safety limit.
   for (let jump = 0; jump < 100; jump++) {
     const { slope, curvature } = slopeAndCurvature(examples, dials);
-    if (Math.max(...slope.map(Math.abs)) < 1e-9) break; // flat, so this is the bottom
+    // Flat, so this is the bottom. Asking for flatter than this only chases rounding error.
+    if (Math.max(...slope.map(Math.abs)) < 1e-6) break;
     const step = invert(curvature).map((row) => -dot(row, slope));
     const better = stepDownhill(examples, dials, step, cost);
     if (!better) break; // only rounding error is left to gain
