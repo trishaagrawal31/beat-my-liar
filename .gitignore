@@ -10,3 +10,4 @@ Thumbs.db
 # Training checkpoints (only the final exported weights are committed)
 checkpoints/
 *.pt
+!models/*.pt
