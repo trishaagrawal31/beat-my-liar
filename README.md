@@ -14,6 +14,8 @@ python -m http.server 8000 --directory web
 Then open http://localhost:8000. To use a phone on the same Wi-Fi, open
 `http://YOUR-COMPUTER'S-IP:8000` instead.
 
+It needs a browser from about 2022 or later (iOS 15.4, Chrome 98, Firefox 98).
+
 ## Run the Python side
 
 Needs Python 3.10 or newer. The game needs only the standard library.

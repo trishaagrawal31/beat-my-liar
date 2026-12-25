@@ -20,7 +20,7 @@ const DOUBLE_TAP_TIME = 350;
 let ignoreTapsUntil = 0;
 
 let raises = []; // the legal bids this turn
-let choice = null; // the bid I have lined up, { quantity, face }, or null
+let choice = null; // the bid I'm building, { quantity, face }. Null if no bid is legal.
 
 // --- Taps ----------------------------------------------------------------------------
 
@@ -31,7 +31,7 @@ export function connect(handlers) {
   for (const button of document.querySelectorAll("[data-action]")) {
     button.addEventListener("click", () => handlers[button.dataset.action]());
   }
-  $("bid").addEventListener("click", () => choice && handlers.bid(choice));
+  $("bid").addEventListener("click", () => choice?.face && handlers.bid(choice));
   $("liar").addEventListener("click", () => handlers.liar());
   $("fewer").addEventListener("click", () => changeQuantity(-1));
   $("more").addEventListener("click", () => changeQuantity(+1));
@@ -42,6 +42,7 @@ export function connect(handlers) {
 function dropDoubleTaps(event) {
   // timeStamp is when the finger landed, even if a slow phone only gets to it later.
   if (event.timeStamp >= ignoreTapsUntil) return;
+  if (event.target.closest("#faces, .quantity")) return; // picking is harmless, so never slow it
   event.preventDefault();
   event.stopPropagation();
 }
@@ -112,12 +113,14 @@ function announce(text) {
 export function showMyTurn(view, legalRaises) {
   drawTable(view);
   raises = legalRaises;
-  choice = lowestRaise(raises);
+  // No face is picked for me. A ready-made bid would get tapped out of laziness, and my
+  // copy would then learn a habit I don't have.
+  choice = raises.length ? { quantity: lowestQuantity(raises), face: null } : null;
   $("controls").disabled = false;
   $("liar").disabled = !view.currentBid;
   drawChoice();
   setStatus(...myTurnText(view.currentBid));
-  focusIfLost(choice ? $("bid") : $("liar"));
+  focusIfLost(choice ? $("faces").querySelector(":enabled") : $("liar"));
 }
 
 export function showHouseThinking(view) {
@@ -187,17 +190,15 @@ function drawHistory(bids) {
 const isLegal = (quantity, face) =>
   raises.some((bid) => bid.quantity === quantity && bid.face === face);
 
-const lowestRaise = (bids) =>
-  [...bids].sort((a, b) => a.quantity - b.quantity || a.face - b.face)[0] ?? null;
+const lowestQuantity = (bids) => Math.min(...bids.map((bid) => bid.quantity));
 
 const raisesWith = (quantity) => raises.filter((bid) => bid.quantity === quantity);
 
 function changeQuantity(step) {
-  if (!choice) return;
-  const quantity = choice.quantity + step;
-  // Keep my face if I can. If it's too low at this quantity, take the lowest that isn't.
-  if (isLegal(quantity, choice.face)) choice = { quantity, face: choice.face };
-  else choice = lowestRaise(raisesWith(quantity)) ?? choice;
+  const quantity = (choice?.quantity ?? 0) + step;
+  if (raisesWith(quantity).length === 0) return;
+  // Keep my face if I can. If it's too low at this quantity, I have to pick again.
+  choice = { quantity, face: isLegal(quantity, choice.face) ? choice.face : null };
   drawChoice();
 }
 
@@ -219,12 +220,12 @@ function drawChoice() {
     button.setAttribute("aria-pressed", String(choice?.face === face));
   }
   const bidButton = $("bid");
-  bidButton.disabled = !choice;
-  if (choice) {
+  bidButton.disabled = !choice?.face;
+  if (choice?.face) {
     bidButton.replaceChildren("Bid", ...bidPicture(choice));
     bidButton.setAttribute("aria-label", `Bid ${bidInWords(choice)}`);
   } else {
-    bidButton.replaceChildren("No higher bid");
+    bidButton.replaceChildren(choice ? "Pick a face" : "No higher bid");
     bidButton.removeAttribute("aria-label");
   }
 }

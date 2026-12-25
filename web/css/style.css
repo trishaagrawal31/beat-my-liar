@@ -37,6 +37,8 @@ body {
     repeating-linear-gradient(91deg, rgb(0 0 0 / .1) 0 3px, transparent 3px 11px),
     var(--wood);
   background-attachment: fixed;
+  /* Keeps everything clear of the notch when a phone is on its side. */
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -220,13 +222,14 @@ dialog :focus-visible { outline-color: #14499c; }
 
 /* --- The table --------------------------------------------------------------------- */
 
-/* One screen tall, never scrolls. The middle takes whatever height is left over. */
+/* One screen tall. The middle takes whatever height is left over. It only scrolls if it
+   can't fit, such as with very large text. */
 .table {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template: auto auto minmax(min-content, 1fr) auto auto / minmax(0, 1fr);
   max-width: 460px;
-  height: 100vh;
-  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
 }
 
@@ -318,7 +321,7 @@ dialog :focus-visible { outline-color: #14499c; }
 }
 .step:disabled { background: #2a1912; color: #7d6553; }
 
-.faces { --die: 40px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.faces { --die: 40px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .face {
   display: grid;
   place-items: center;
@@ -421,16 +424,32 @@ dialog :focus-visible { outline-color: #14499c; }
 }
 
 @media (min-height: 700px) and (min-width: 700px) {
-  .table { max-width: 520px; max-height: 900px; padding-top: 12px; }
+  .table { max-width: 520px; min-height: min(100dvh, 900px); padding-top: 12px; }
   body:has(.table:not([hidden])) main { display: grid; align-content: center; min-height: 100vh; }
   .controls { padding: 16px 20px 20px; border: 3px solid var(--whisky-dark); border-radius: 16px; margin-bottom: 20px; }
+}
+
+/* Very narrow screens, or a phone zoomed in. */
+@media (max-width: 330px) {
+  .start-mat { width: 200px; height: 200px; }
+  .start-mat strong { font-size: 56px; }
+  .start-dice { right: -12px; }
+}
+@media (max-width: 310px) {
+  .table { --die: 36px; }
+  .dice { gap: 5px; }
+  .faces { --die: 30px; }
+  .step { width: 44px; }
+  .controls, .result { padding-inline: 8px; }
+  .moves { gap: 6px; }
+  .button { padding-inline: 8px; font-size: 16px; }
 }
 
 /* A phone on its side: the table on the left, the controls on the right. */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .table {
     --die: 38px;
-    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+    grid-template: auto auto minmax(min-content, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
     max-width: 860px;
   }
   .table > * { grid-column: 1; }
