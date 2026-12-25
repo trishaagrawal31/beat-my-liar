@@ -14,7 +14,9 @@ export function load() {
   if (unsaved) return structuredClone(unsaved);
   try {
     const data = JSON.parse(localStorage.getItem(KEY));
-    return isValid(data) ? data : empty();
+    if (!isValid(data)) return empty();
+    // One damaged choice shouldn't cost me all the others.
+    return { ...data, choices: data.choices.filter((choice) => isValidChoice(choice, data.rounds)) };
   } catch {
     return empty(); // blocked storage, or text that isn't JSON
   }
@@ -52,8 +54,7 @@ const isObject = (value) => typeof value === "object" && value !== null;
 
 function isValid(data) {
   return isObject(data) && data.version === VERSION && isWhole(data.rounds, 0, Infinity)
-    && Array.isArray(data.choices)
-    && data.choices.every((choice) => isValidChoice(choice, data.rounds));
+    && Array.isArray(data.choices);
 }
 
 function isValidChoice(choice, rounds) {

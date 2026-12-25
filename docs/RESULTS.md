@@ -81,4 +81,23 @@ habit at all still moves some dials: "size of lie" leans to -1.27 spreads on ave
 
 ## The copy: real player (step 4)
 
-Not measured yet. It needs 40 real rounds, then `web/lab.html` shows the result.
+**Not measured yet.** It needs 40 real rounds, then `lab.html` shows the result.
+
+What to expect, from simulated players: with 10 test rounds the verdict is often "about the same" even
+when the copy works. Out of 100 simulated players each, it said "better" for 81 who bluff a lot,
+and wrongly for 5 with no habit.
+
+## How the shared copy plays (step 5)
+
+One-off measurement: copies fitted to 25 simulated players of each kind, 300 games against the base AI.
+
+| Copy of a player who... | Bids that bluff | Games won |
+| --- | --- | --- |
+| Has no habit | 31% | 45% |
+| Bluffs a lot | 78% | 25% |
+| Tells huge lies | 64% | 32% |
+| Hardly ever calls Liar | 37% | 40% |
+| Loves its own faces | 33% | 38% |
+
+None of them made a bid with under a 2% chance of being true. A copy is meant to play like someone, not
+to play well: a strong habit costs it games.

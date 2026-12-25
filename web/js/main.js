@@ -1,7 +1,11 @@
 // Runs a game: connects the rules (game.js), the AI (ai.js), the screen and saving.
 
-import { Game, LIAR, probabilityBidTrue } from "./game.js";
+import { Game, LIAR } from "./game.js";
 import { loadNetwork, think, chooseMove } from "./ai.js";
+import { playingChances } from "./copy.js";
+import { buildProfile, FIRST_PROFILE, FULL_PROFILE } from "./profile.js";
+import { describeChoice, wasCaughtBluffing } from "./record.js";
+import { cleanName, makeLink, readLink } from "./share.js";
 import * as screen from "./screen.js";
 import * as storage from "./storage.js";
 
@@ -16,6 +20,11 @@ const REVEAL_TIME = 1000;
 // waiting on the old game sees that it is no longer current and stops.
 let table = null;
 
+// The copy I'm playing, { name, dials }, or null for the House itself. In this file "the House"
+// means whoever sits opposite me.
+let rival = null;
+let profile = null; // the last profile shown, whose dials go into my link
+
 // --- The AI ---------------------------------------------------------------------------
 
 const networks = {}; // each network is downloaded once, then kept
@@ -26,10 +35,13 @@ async function getNetwork(small) {
   return networks[name];
 }
 
-// The one place where the House's chances are worked out. The copy of me (step 4) will
-// change `chances` here. The House is only ever given what a player may know.
+// The one place where the House's chances are worked out. A copy is the same AI with its dials
+// turned. Either way it is only given what a player may know.
 function askTheHouse(network, observation) {
-  return think(network, observation);
+  const { chances, doubt } = think(network, observation);
+  if (!rival) return { chances, doubt };
+  const situation = { small: table.small, afterCaught: table.houseWasCaught };
+  return { chances: playingChances(chances, observation, rival.dials, situation), doubt };
 }
 
 // --- Starting and leaving ------------------------------------------------------------
@@ -43,7 +55,8 @@ async function startGame(small) {
     myTurn: false,
     choices: [], // my moves this round, saved when the round ends
     doubts: [], // how much the House doubted each of my bids; secret until the round ends
-    afterCaught: false,
+    afterCaught: false, // was I caught bluffing last round?
+    houseWasCaught: false,
     timer: null,
   };
   table = newTable;
@@ -71,17 +84,74 @@ function leaveTable() {
 
 function goHome() {
   leaveTable();
-  screen.showStart({ rounds: storage.load().rounds });
+  screen.setRival(rival?.name ?? null);
+  screen.showStart({
+    rounds: storage.load().rounds, firstProfile: FIRST_PROFILE, fullProfile: FULL_PROFILE,
+  });
+}
+
+// --- Copies and links ------------------------------------------------------------------
+
+// Opens whatever the address says: a friend's copy, or the plain game.
+function openAddress() {
+  rival = readLink(location.hash);
+  goHome();
+  if (!rival && location.hash.length > 1) screen.showBadLink();
+}
+
+// Changing the address without reloading, so going back returns to the copy.
+function makeMyOwn() {
+  if (rival) history.pushState(null, "", location.pathname);
+  rival = null;
+  if (storage.load().rounds >= FIRST_PROFILE) openProfile();
+  else goHome();
+}
+
+async function openProfile() {
+  leaveTable();
+  const data = storage.load();
+  screen.showLoading();
+  try {
+    const [small, full] = await Promise.all([getNetwork(true), getNetwork(false)]);
+    if (table) return; // I started a game while it loaded
+    profile = buildProfile(data, { small, full });
+    screen.showProfile({ ...profile, fullProfile: FULL_PROFILE });
+  } catch (error) {
+    console.warn("Could not build the profile:", error);
+    screen.showLoadError();
+  }
+}
+
+function playMyCopy() {
+  rival = { name: "You", dials: profile.dials };
+  screen.setRival(rival.name);
+  startGame(false);
+}
+
+async function share(typedName) {
+  const name = cleanName(typedName);
+  const link = makeLink(location.origin + location.pathname, { name, dials: profile.dials });
+  screen.showLink(link, "Tap the link to select it, then copy it.");
+  try {
+    // Phones have a share menu. Everything else gets the link copied.
+    if (navigator.share) await navigator.share({ title: "Beat My Liar", text: `Can you beat ${name}'s liar?`, url: link });
+    else {
+      await navigator.clipboard.writeText(link);
+      screen.showLink(link, "Copied. Paste it to a friend.");
+    }
+  } catch {
+    // I closed the menu, or the browser blocked copying. The link is still on the screen.
+  }
 }
 
 function askToLeave() {
-  if (table.game.winner !== null) return goHome();
+  if (table.game.winner !== null) return openAddress();
   screen.confirm({
     title: "Leave the table?",
     text: "This game ends here. Rounds you finished are already saved.",
     yes: "Leave",
     no: "Stay",
-    onYes: goHome,
+    onYes: openAddress,
   });
 }
 
@@ -134,7 +204,7 @@ function iMove(move) {
   // The screen locks its buttons too. This is the final guard against a stray tap.
   if (!table?.myTurn) return;
   table.myTurn = false;
-  table.choices.push(describeChoice(move));
+  table.choices.push(describeChoice(table.game.observation(ME), move, table));
   play(move);
 }
 
@@ -155,7 +225,8 @@ function play(move) {
 
 function finishRound(result, viewBefore) {
   storage.saveRound(table.choices);
-  table.afterCaught = wasICaughtBluffing(result);
+  table.afterCaught = wasCaughtBluffing(result, ME);
+  table.houseWasCaught = wasCaughtBluffing(result, HOUSE);
   screen.showLiarCalled(viewBefore, result.caller === ME);
   table.timer = setTimeout(() => {
     screen.showResult(viewBefore, resultView(result));
@@ -175,33 +246,12 @@ function resultView(result) {
     small: table.small,
     gameOver: winner !== null,
     iWon: winner === ME,
+    canSeeProfile: storage.load().rounds >= FIRST_PROFILE,
   };
 }
 
 function nextRound() {
   if (table?.game && table.game.winner === null) startRound();
-}
-
-// --- What gets saved (the format is in docs/WEB.md) -------------------------------------
-
-function describeChoice(move) {
-  const seen = table.game.observation(ME);
-  return {
-    small: table.small,
-    dice: sorted(seen.myDice),
-    opponentDice: seen.opponentDiceCount,
-    bids: seen.bids.map(({ player, bid }) => [
-      player === ME ? "me" : "them", bid.quantity, bid.face,
-    ]),
-    move: move === LIAR ? "liar" : [move.quantity, move.face],
-    afterCaught: table.afterCaught,
-  };
-}
-
-// Losing a bid that looked likely from my own dice is bad luck, not a bluff.
-function wasICaughtBluffing({ bidder, bidWasTrue, bid, hands }) {
-  if (bidder !== ME || bidWasTrue) return false;
-  return probabilityBidTrue(hands[ME], hands[HOUSE].length, bid) < 0.5;
 }
 
 const sorted = (dice) => [...dice].sort((a, b) => a - b);
@@ -212,12 +262,17 @@ screen.connect({
   play: () => startGame(false),
   quick: () => startGame(true),
   again: () => startGame(table.small),
-  retry: () => startGame(table.small),
+  retry: () => (table ? startGame(table.small) : openProfile()),
   next: nextRound,
-  home: goHome,
+  home: openAddress,
   leave: askToLeave,
   forget: askToForget,
+  profile: openProfile,
+  mine: makeMyOwn,
+  mycopy: playMyCopy,
+  share,
   bid: iMove,
   liar: () => iMove(LIAR),
 });
-goHome();
+window.addEventListener("popstate", openAddress); // back, forward, or a new link pasted in
+openAddress();

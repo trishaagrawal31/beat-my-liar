@@ -32,7 +32,9 @@ export function comparePlay(data, networks) {
   // How much less the copy was surprised by each move. Above 0: the copy did better.
   const gains = tested.map((_, i) => base.losses[i] - copy.losses[i]);
   const gain = average(gains);
-  const margin = 2 * standardError(gains);
+  // 3 standard errors, not the usual 2. The gains are lopsided (many small wins, a few big
+  // losses), and with 2 a player with no habit at all was called "better" 1 time in 10.
+  const margin = 3 * standardError(gains);
   return {
     ready: true,
     learnedMoves: learned.length,
@@ -138,14 +140,16 @@ function showOnly(id) {
 export async function start() {
   const data = storage.load();
   if (data.rounds < TOTAL_ROUNDS) return showNotReady(comparePlay(data));
+  let networks;
   try {
     const [small, full] = await Promise.all(["small", "full"].map((name) =>
       loadNetwork(`models/${name}.json`)));
-    showResult(comparePlay(data, { small, full }));
+    networks = { small, full };
   } catch (error) {
-    console.warn("Could not run the test:", error);
-    showOnly("failed");
+    console.warn("Could not load the AI:", error);
+    return showOnly("failed");
   }
+  showResult(comparePlay(data, networks));
 }
 
 function showNotReady({ rounds, roundsNeeded }) {

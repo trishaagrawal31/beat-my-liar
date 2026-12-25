@@ -34,7 +34,7 @@ test("rounds are numbered and saved, even when I made no choice in one", () => {
   assert.deepEqual(load(), EMPTY);
 });
 
-test("broken or impossible data loads as empty", () => {
+test("broken data loads as empty, and impossible choices are dropped", () => {
   const saved = useStorage();
   const withChoice = (change) =>
     JSON.stringify({ version: 1, rounds: 1, choices: [{ round: 1, ...CHOICE, ...change }] });
@@ -52,8 +52,14 @@ test("broken or impossible data loads as empty", () => {
   ];
   for (const text of bad) {
     saved.set(KEY, text);
-    assert.deepEqual(load(), EMPTY, text);
+    assert.deepEqual(load().choices, [], text);
   }
+  // One bad choice must not take the good ones with it.
+  saved.set(KEY, JSON.stringify({
+    version: 1, rounds: 2, choices: [{ round: 1, ...CHOICE }, { round: 2, ...CHOICE, dice: [9] }],
+  }));
+  assert.equal(load().choices.length, 1);
+  assert.equal(load().rounds, 2);
 });
 
 test("the game still counts rounds when the browser blocks storage", () => {

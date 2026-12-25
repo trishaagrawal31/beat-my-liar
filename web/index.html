@@ -33,7 +33,8 @@
         <h1>Beat My<br><strong>Liar</strong></h1>
         <div id="start-dice" class="start-dice" aria-hidden="true"></div>
       </div>
-      <p class="pitch">Liar's Dice against an AI that taught itself to bluff.</p>
+      <p id="pitch" class="pitch"></p>
+      <p id="bad-link" class="flag" hidden>That link is broken, so there's no copy to play. Ask for a new one, or take on the House.</p>
 
       <div class="start-buttons">
         <button type="button" class="button bid" data-action="play">
@@ -42,6 +43,10 @@
         <button type="button" class="button quiet" data-action="quick">
           Quick game <small>2 dice, 1 round</small>
         </button>
+        <button type="button" id="open-profile" class="button quiet" data-action="profile">
+          Liar profile <small id="profile-progress"></small>
+        </button>
+        <button type="button" id="make-own" class="button quiet" data-action="mine">Make your own copy</button>
       </div>
 
       <details id="how-to" class="how-to">
@@ -61,6 +66,31 @@
         <p><span id="rounds-played"></span> Your choices stay in this browser.</p>
         <button type="button" id="forget" class="link" data-action="forget">Forget my games</button>
       </footer>
+    </section>
+
+    <section data-view="profile" class="profile" hidden>
+      <button type="button" class="link" data-action="home">Home</button>
+      <h1>Your liar profile</h1>
+      <p id="rough" class="flag"></p>
+      <div class="receipt">
+        <ul id="profile-lines"></ul>
+        <p id="no-lines">Nothing sure to report yet. So far you play a lot like the House, which is either a compliment or very good cover.</p>
+      </div>
+
+      <form id="share-form" class="share">
+        <h2>Send your copy to a friend</h2>
+        <p>It's the House, but it bluffs like you. The link holds six numbers and the name you type, and nothing about your games.</p>
+        <label for="share-name">Your name</label>
+        <input id="share-name" type="text" maxlength="20" autocomplete="nickname" placeholder="Up to 20 letters">
+        <button class="button bid">Share my copy</button>
+        <div id="link-box" hidden>
+          <label for="link">Your link</label>
+          <input id="link" type="text" readonly>
+          <p id="link-status" role="status"></p>
+        </div>
+      </form>
+      <button type="button" class="button quiet" data-action="mycopy">Play your own copy</button>
+      <p class="saved"><a href="lab.html">Does the copy really play like you? Test it</a></p>
     </section>
 
     <section data-view="table" id="table" class="table" hidden>
@@ -111,13 +141,15 @@
           <p id="result-text"></p>
           <div id="suspicion" class="suspicion" tabindex="0" role="group"
                aria-labelledby="suspicion-title">
-            <h3 id="suspicion-title">The House's hunch that your bid was false</h3>
+            <h3 id="suspicion-title"></h3>
             <ul id="suspicion-list"></ul>
           </div>
         </div>
         <div class="moves">
           <button type="button" id="next" class="button bid" data-action="next">Next round</button>
           <button type="button" id="again" class="button bid" data-action="again">Play again</button>
+          <button type="button" id="own" class="button quiet" data-action="mine">Make your own copy</button>
+          <button type="button" id="see-profile" class="button quiet" data-action="profile">Your profile</button>
           <button type="button" id="home" class="button quiet" data-action="home">Home</button>
         </div>
       </div>

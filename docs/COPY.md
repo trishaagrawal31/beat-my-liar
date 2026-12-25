@@ -52,11 +52,16 @@ liars themselves use. The new official seed is 2027 and the other seeds are 101 
 before running the new version on them. Both results are in RESULTS.md. The fake players were
 not changed.
 
+The third change came from a checker's review: when the copy plays, it never makes a bid with
+under a 2% chance of being true, given its own dice. Without this, the 5% even share and a strong
+bluffing dial together made it open with bids like "ten 6s". The fit and both tests don't use this rule.
+
 ## `web/js/copy.js`
 
 - `DIALS`: the six keys, in order. Dials are plain arrays of 6 numbers in this order.
 - `moveFeatures(observation, move, { small, afterCaught })`: the 6 features
 - `copyChances(baseChances, observation, dials, { small, afterCaught })`: 61 chances
+- `playingChances(...)`: the same, without absurd bids. This is what a friend plays against
 - `toExample(network, choice)`: turns a saved choice (see WEB.md) into what the fit needs
 - `fitDials(examples)`: returns `{ dials, spread }`. With no examples, dials are all 0.
 - `movedBy({ dials, spread })`: `dial / spread` for each dial
@@ -72,4 +77,5 @@ agrees with itself. The result is one run on a seed fixed in advance, and the av
 many other seeds is reported too, because one run can be lucky.
 
 **Real player.** I play 40 rounds. Fit on rounds 1 to 30, then compare the copy with the base
-AI (all dials 0, with the same 5% mix) on my moves in rounds 31 to 40, by average log loss.
+AI (all dials 0, with the same 5% mix) on my moves in rounds 31 to 40, by average log loss. A winner
+is only named if its lead is over 3 standard errors, and nobody had played the test when that was set.

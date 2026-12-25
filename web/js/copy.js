@@ -10,6 +10,7 @@ export const NO_DIALS = Object.freeze(DIALS.map(() => 0)); // plays exactly like
 
 const UNIFORM_SHARE = 0.05; // how much of the base chances is spread evenly over legal moves
 const LARGEST_LIE = 3; // beyond this a lie is just "absurd", and more dice mean nothing new
+const ABSURD = 0.02; // the copy never makes a bid less likely to be true than this
 const L2 = 1; // how hard the penalty pulls every dial towards 0
 
 // --- Describing moves -----------------------------------------------------------------
@@ -68,6 +69,21 @@ export function copyChances(baseChances, observation, dials, situation) {
   const all = baseChances.map(() => 0);
   turn.moves.forEach((move, i) => { all[moveToNumber(move)] = chances[i]; });
   return all;
+}
+
+// The chances the copy really plays with: the same, but without bids that are almost
+// certainly false. The even share gives every bid a little chance, which the fit needs, but a
+// strong bluffing dial would blow that up into openings like "ten 6s" that no person makes.
+export function playingChances(baseChances, observation, dials, situation) {
+  const chances = copyChances(baseChances, observation, dials, situation);
+  const { myDice, opponentDiceCount } = observation;
+  for (const move of observation.legalMoves) {
+    if (move === LIAR) continue;
+    if (probabilityBidTrue(myDice, opponentDiceCount, move) < ABSURD) chances[moveToNumber(move)] = 0;
+  }
+  // Something is always left: "one 1" when opening, and "Liar!" after that.
+  const total = sum(chances);
+  return chances.map((chance) => chance / total);
 }
 
 // --- Learning from saved choices ----------------------------------------------------------

@@ -4,12 +4,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { chooseMove, encode, makeNetwork, moveToNumber, think } from "../web/js/ai.js";
+import { chooseMove, encode, makeNetwork, moveToNumber, numberToMove, think } from "../web/js/ai.js";
 import {
   averageLogLoss, copyChances, DIALS, fitCost, fitDials, moveFeatures, NO_DIALS,
-  rebuildObservation, slopeAndCurvature, toExample,
+  playingChances, rebuildObservation, slopeAndCurvature, toExample,
 } from "../web/js/copy.js";
 import { Game, LIAR, probabilityBidTrue } from "../web/js/game.js";
+import { describeChoice, wasCaughtBluffing } from "../web/js/record.js";
 
 const readModel = (name) =>
   makeNetwork(JSON.parse(readFileSync(new URL(`../web/models/${name}.json`, import.meta.url), "utf8")));
@@ -41,17 +42,6 @@ function checkFeatures(actual, expected) {
   DIALS.forEach((key, i) => close(actual[i], expected[key] ?? 0, 1e-12, key));
 }
 
-// Saves a move the same way main.js does.
-const describe = (observation, move, { small: isSmall, afterCaught }) => ({
-  small: isSmall,
-  dice: [...observation.myDice].sort((a, b) => a - b),
-  opponentDice: observation.opponentDiceCount,
-  bids: observation.bids.map(({ player, bid: b }) =>
-    [player === observation.player ? "me" : "them", b.quantity, b.face]),
-  move: move === LIAR ? "liar" : [move.quantity, move.face],
-  afterCaught,
-});
-
 // Player 0 plays by the copy's own formula with the given dials, against the base AI.
 // Returns every turn player 0 had: the live observation and the choice as it is saved.
 function playTurns(dials, rounds, random, isSmall = false) {
@@ -68,12 +58,11 @@ function playTurns(dials, rounds, random, isSmall = false) {
       const now = { small: isSmall, afterCaught };
       if (player === 0) chances = copyChances(chances, observation, dials, now);
       const move = chooseMove(chances, random);
-      if (player === 0) turns.push({ observation, now, choice: describe(observation, move, now) });
+      if (player === 0) turns.push({ observation, now, choice: describeChoice(observation, move, now) });
       const result = game.play(move);
       if (!result) continue;
       played += 1;
-      afterCaught = result.bidder === 0 && !result.bidWasTrue
-        && probabilityBidTrue(result.hands[0], result.hands[1].length, result.bid) < 0.5;
+      afterCaught = wasCaughtBluffing(result, 0);
     }
   }
   return turns;
@@ -288,4 +277,22 @@ test("30 rounds fit in well under 100 ms", () => {
   });
   const time = Math.min(...times);
   assert.ok(time < 100, `${turns.length} choices took ${time} ms`);
+});
+
+// --- Playing ------------------------------------------------------------------------------
+
+test("when playing, the copy never makes an absurd bid and always has a move", () => {
+  for (const turn of playTurns(NO_DIALS, 40, seeded(4))) {
+    const { observation } = turn;
+    for (const dials of [[6, 6, -6, 6, -6, 6], [-6, -6, 6, -6, 6, -6], NO_DIALS]) {
+      const chances = playingChances(think(full, observation).chances, observation, dials, situation());
+      close(chances.reduce((a, b) => a + b), 1, 1e-9);
+      chances.forEach((chance, number) => {
+        if (chance === 0 || number === 60) return;
+        const { quantity, face } = numberToMove(number);
+        assert.ok(probabilityBidTrue(observation.myDice, observation.opponentDiceCount,
+          { quantity, face }) >= 0.02);
+      });
+    }
+  }
 });

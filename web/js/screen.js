@@ -20,6 +20,11 @@ const DOUBLE_TAP_TIME = 350;
 let ignoreTapsUntil = 0;
 
 let raises = []; // the legal bids this turn
+// What to call whoever sits opposite me: at the start of a sentence, inside one, and in
+// tight spaces.
+const HOUSE = { start: "The House", inside: "the House", short: "House" };
+let rival = HOUSE;
+
 let choice = null; // the bid I'm building, { quantity, face }. Null if no bid is legal.
 
 // --- Taps ----------------------------------------------------------------------------
@@ -33,6 +38,11 @@ export function connect(handlers) {
   }
   $("bid").addEventListener("click", () => choice?.face && handlers.bid(choice));
   $("liar").addEventListener("click", () => handlers.liar());
+  $("share-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    handlers.share($("share-name").value);
+  });
+  $("link").addEventListener("focus", () => $("link").select());
   $("fewer").addEventListener("click", () => changeQuantity(-1));
   $("more").addEventListener("click", () => changeQuantity(+1));
   $("faces").append(...[1, 2, 3, 4, 5, 6].map(makeFaceButton));
@@ -78,15 +88,65 @@ export function showLoadError() {
   announce("The AI couldn't be loaded. Check your connection and try again.");
 }
 
-export function showStart({ rounds }) {
+// name is null for the House. A friend's name comes from a link, so it is only ever written
+// with textContent, which can't turn it into HTML.
+export function setRival(name) {
+  const copy = name === "You" ? "Your copy" : `${name}'s copy`;
+  rival = name === null ? HOUSE
+    : { start: copy, inside: name === "You" ? "your copy" : copy, short: "Copy" };
+  $("suspicion-title").textContent = `${rival.start}'s hunch that your bid was false`;
+}
+
+export function showStart({ rounds, firstProfile, fullProfile }) {
   showView("start");
   window.scrollTo(0, 0);
+  const isCopy = rival !== HOUSE;
+  $("pitch").textContent = isCopy
+    ? `You're up against ${rival.inside}: an AI that learned to bluff the way they do.`
+    : "Liar's Dice against an AI that taught itself to bluff. It's learning to bluff like you.";
+  $("open-profile").hidden = isCopy;
+  $("make-own").hidden = !isCopy;
+  $("open-profile").disabled = rounds < firstProfile;
+  $("profile-progress").textContent = progressText(rounds, firstProfile, fullProfile);
+  $("bad-link").hidden = true;
   $("rounds-played").textContent = rounds === 0
     ? "No rounds played yet."
     : `${rounds} ${rounds === 1 ? "round" : "rounds"} played so far.`;
   $("forget").hidden = rounds === 0;
   $("how-to").open = rounds === 0; // new players see the rules straight away
   announce("");
+}
+
+function progressText(rounds, firstProfile, fullProfile) {
+  if (rounds < firstProfile) return `after ${firstProfile} rounds`;
+  return rounds < fullProfile ? "still learning you" : "ready to share";
+}
+
+export function showBadLink() {
+  $("bad-link").hidden = false;
+}
+
+// --- The profile ---------------------------------------------------------------------
+
+export function showProfile({ lines, rounds, rough, fullProfile }) {
+  showView("profile");
+  window.scrollTo(0, 0);
+  $("rough").hidden = !rough;
+  $("rough").textContent = `Still learning you: ${rounds} of ${fullProfile} rounds`;
+  $("profile-lines").replaceChildren(...lines.map(({ title, text, note }) => {
+    const item = make("li");
+    item.append(make("h2", "", title), make("p", "", text), make("p", "note", note));
+    return item;
+  }));
+  $("no-lines").hidden = lines.length > 0;
+  $("link-box").hidden = true;
+  announce("Your liar profile");
+}
+
+export function showLink(link, message) {
+  $("link-box").hidden = false;
+  $("link").value = link;
+  $("link-status").textContent = message;
 }
 
 export function confirm({ title, text, yes, no, onYes }) {
@@ -126,13 +186,13 @@ export function showMyTurn(view, legalRaises) {
 export function showHouseThinking(view) {
   drawTable(view);
   $("controls").disabled = true;
-  setStatus(view.currentBid ? "The House studies your face…" : "The House opens…");
+  setStatus(view.currentBid ? `${rival.start} studies your face…` : `${rival.start} opens…`);
 }
 
 export function showLiarCalled(view, iCalled) {
   drawTable(view);
   $("controls").disabled = true;
-  setStatus(iCalled ? "You call Liar!" : "The House calls Liar!");
+  setStatus(iCalled ? "You call Liar!" : `${rival.start} calls Liar!`);
   $("status").classList.add("shout");
 }
 
@@ -140,7 +200,7 @@ function myTurnText(bid) {
   if (!bid) return ["You open. Say anything.", "You open. Make the first bid."];
   if (!choice) return ["Nothing beats that. Call it."];
   return ["Your turn. Raise it or call it.",
-    `The House bids ${bidInWords(bid)}. Your turn: raise it or call Liar.`];
+    `${rival.start} bids ${bidInWords(bid)}. Your turn: raise it or call Liar.`];
 }
 
 // `spoken` can say more than the screen, which already shows the bid as a picture.
@@ -157,7 +217,7 @@ function drawTable(view) {
   $("status").hidden = $("bid-history").hidden = false;
   $("round-title").textContent = view.small ? "Quick game" : `Round ${view.round}`;
   $("my-label").textContent = `You · ${countDice(view.myDice.length)}`;
-  $("house-label").textContent = `The House · ${countDice(view.houseDiceCount)}`;
+  $("house-label").textContent = `${rival.start} · ${countDice(view.houseDiceCount)}`;
   $("my-dice").replaceChildren(...view.myDice.map((face) => makeDie(face)));
   $("house-dice").replaceChildren(...Array.from({ length: view.houseDiceCount }, makeHiddenDie));
   drawCurrentBid(view);
@@ -170,7 +230,7 @@ function drawCurrentBid({ currentBid, bids }) {
     $("current-bid").replaceChildren();
     return;
   }
-  $("bid-owner").textContent = bids.at(-1).mine ? "You say" : "House says";
+  $("bid-owner").textContent = bids.at(-1).mine ? "You say" : `${rival.short} says`;
   $("current-bid").replaceChildren(...bidPicture(currentBid));
   $("current-bid").classList.toggle("two-digits", currentBid.quantity > 9);
 }
@@ -179,7 +239,7 @@ function drawHistory(bids) {
   const list = $("bid-history");
   list.replaceChildren(...bids.map(({ mine, bid }) => {
     const item = make("li", mine ? "mine" : "");
-    item.append(make("span", "", mine ? "You" : "House"), ...bidPicture(bid));
+    item.append(make("span", "", mine ? "You" : rival.short), ...bidPicture(bid));
     return item;
   }));
   list.scrollLeft = list.scrollWidth; // keep the newest bid in sight
@@ -260,7 +320,12 @@ export function showResult(view, result) {
   $("result-text").textContent = resultText(result);
   drawSuspicion(result.doubts);
   $("next").hidden = result.gameOver;
-  $("again").hidden = $("home").hidden = !result.gameOver;
+  $("again").hidden = !result.gameOver;
+  // The second button is the best next step: a friend makes a copy, I look at my profile.
+  const isFriendsCopy = rival !== HOUSE && rival.start !== "Your copy";
+  $("own").hidden = !result.gameOver || !isFriendsCopy;
+  $("see-profile").hidden = !result.gameOver || isFriendsCopy || !result.canSeeProfile;
+  $("home").hidden = !result.gameOver || !$("own").hidden || !$("see-profile").hidden;
   announce(`${resultTitle(result)} ${resultText(result)}`);
   focusIfLost(result.gameOver ? $("again") : $("next"));
 }
@@ -274,17 +339,17 @@ function clearResult() {
 }
 
 function resultTitle({ gameOver, iWon, iCalled, iLost }) {
-  if (gameOver) return iWon ? "You beat the House!" : "The House wins.";
+  if (gameOver) return iWon ? `You beat ${rival.inside}!` : `${rival.start} wins.`;
   if (iCalled) return iLost ? "That bid was true." : "Caught it out!";
   return iLost ? "You got caught." : "It should have believed you.";
 }
 
 function resultText({ iCalled, bid, actualCount, bidWasTrue, iLost, small, gameOver }) {
-  const caller = iCalled ? "You called" : "The House called";
-  const owner = iCalled ? "the House's" : "your";
+  const caller = iCalled ? "You called" : `${rival.start} called`;
+  const owner = iCalled ? `${rival.inside}'s` : "your";
   const verb = actualCount === 1 ? "was" : "were";
   const count = actualCount === 0 ? "none" : `${bidWasTrue ? "" : "only "}${actualCount}`;
-  const loser = iLost ? "You lose" : "The House loses";
+  const loser = iLost ? "You lose" : `${rival.start} loses`;
   let loss = "a die";
   if (gameOver) loss = small ? "a die and the game" : `${iLost ? "your" : "its"} last die`;
   return `${caller} ${owner} bid of ${bidInWords(bid)}. There ${verb} ${count}. `
