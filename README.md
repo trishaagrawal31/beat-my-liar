@@ -21,5 +21,5 @@ python -m liars_dice.play --small        # small mode: 2 dice each, one round
 | Path | What it is |
 | --- | --- |
 | `liars_dice/` | Rules engine and baseline players |
-| `tests/` | Tests written from the rules, not from the code |
+| `tests/` | Rule tests written without seeing the code, plus `test_tools.py` for the command-line tools |
 | `docs/RULES.md` | The rules and the interface both were written against |

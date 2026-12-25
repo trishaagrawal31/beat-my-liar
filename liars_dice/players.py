@@ -35,7 +35,11 @@ class RandomPlayer:
 
 
 class CarefulPlayer:
-    """Plays by probability only: it never bluffs on purpose or reads the opponent."""
+    """Plays by probability only, and never tries to read the opponent.
+
+    It doesn't set out to bluff, but it will make an unlikely bid when calling
+    "Liar!" looks even worse.
+    """
 
     def choose(self, observation):
         dice = observation.my_dice

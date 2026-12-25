@@ -62,7 +62,11 @@ class Referee:
         allowed = moves_by_the_rules(sum(game.dice_counts), game.current_bid)
         listed = game.legal_moves()
         self.moves_checked += 1
-        if move not in allowed:
+        try:
+            legal = move in allowed
+        except TypeError:  # something like a list, which can't be looked up in a set
+            legal = False
+        if not legal:
             self.illegal_moves += 1
         # Comparing lengths too catches a move that is listed twice.
         if len(listed) != len(allowed) or set(listed) != allowed:

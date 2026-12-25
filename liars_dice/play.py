@@ -37,6 +37,8 @@ def parse_move(text):
     if words in (["liar"], ["liar!"]):
         return LIAR
     quantity, face = words
+    if not (quantity.isdecimal() and face.isdecimal()):  # int() alone would accept "1_0"
+        raise ValueError("a bid is two whole numbers")
     return Bid(int(quantity), int(face))
 
 
