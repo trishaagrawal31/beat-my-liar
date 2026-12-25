@@ -20,16 +20,18 @@ Training and testing the AI also needs PyTorch (`pip install -r requirements-tra
 
 ```bash
 python -m training.evaluate full careful                        # 10,000 games against the careful player
-python -m training.train small                                  # train small mode
+python -m training.train small                                  # train small mode (about 20 minutes)
 python -m training.train full --start-from models/small.pt      # then 5 dice (about 40 minutes)
 ```
+
+Training replaces the networks in `models/`. Add `--out somewhere.pt` to keep them.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
 | `liars_dice/` | Rules engine and baseline players |
-| `tests/` | Rule tests written without seeing the code, plus `test_tools.py` for the command-line tools |
+| `tests/` | Rule tests written without seeing the code, plus `test_tools.py` (tools), `test_training.py` and `test_learning.py` (the AI) |
 | `training/` | The network, self-play training and evaluation |
 | `models/` | Trained networks |
 | `docs/RESULTS.md` | Measured results |

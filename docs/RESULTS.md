@@ -32,5 +32,7 @@ true was also available, so it was not forced into them.
 - Two 5-dice versions were trained with different entropy settings. The one kept did better
   against the careful player on separate deals (62.5% against 57.5%). Playing each other they
   were about even (50.9% to 49.1%).
+- The small network is the best of four runs with different entropy settings. They won 93.7%
+  to 95.2% against random on separate deals, so all four met the target.
 - As a fairness check, the 5-dice network played itself seven times. It won 51.4% on seed 1000,
   and 50.0% on average over the six other seeds.

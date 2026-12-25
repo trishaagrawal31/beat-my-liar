@@ -5,9 +5,10 @@
 
 Practice is on single rounds, not whole games. Exactly one player loses each round,
 and what follows depends only on who lost. So winning the most rounds is the same as
-winning the most games, and the network finds out sooner which moves worked.
+winning the most games, and the network finds out sooner which moves worked. (This needs
+winning a round to always leave you better off than losing it, which it does.)
 
-It never practises against the careful player. That one is kept for the exam.
+It never practises against the careful player. That one is kept for testing.
 """
 
 import argparse
