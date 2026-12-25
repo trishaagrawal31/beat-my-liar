@@ -47,28 +47,37 @@ Command: `node --test tests_js/*.test.js`
 
 ## The copy: ten fake players (step 4)
 
-Command: `node tests_js/measure-habits.js`. The players, seeds and pass rule were fixed before
-any result was seen.
+After 30 rounds, does the right dial move most? The target is 9 of 10.
+Command: `node tests_js/measure-habits.js`
 
-**Target missed: 6 of 10 passed on the official seed (2026). The target is 9.**
-Over 50 other seeds the average is 7.98 of 10, and 15 of the 50 reached 9.
-
-| Fake player | Right dial | Official run | 50 other seeds |
+| | Official run | 50 other seeds, average | Seeds reaching 9 |
 | --- | --- | --- | --- |
-| Bluffs a lot | Bluffing + | pass | 100% |
-| Hardly ever bluffs | Bluffing − | miss | 64% |
-| Tells huge lies | Size of lie + | miss | 0% |
-| Only tells small lies | Size of lie − | miss | 52% |
-| Calls Liar a lot | Suspicion + | pass | 100% |
-| Hardly ever calls Liar | Suspicion − | pass | 100% |
-| Bluffs when cornered | Pressure + | pass | 96% |
-| Loves its own faces | Honest numbers + | miss | 86% |
-| Avoids its own faces | Honest numbers − | pass | 100% |
-| Bluffs after being caught | After being caught + | pass | 100% |
+| First version (seed 2026; others 1 to 50) | **6 of 10, missed** | 7.98 | 15 of 50 |
+| Second version (seed 2027; others 101 to 150) | **10 of 10, met** | 9.16 | 43 of 50 |
 
-Why: "size of lie" is measured in dice and can reach about 9, while every other feature is 0
-or 1, so its dial stays small. It also overlaps with "bluffing". Playing more rounds does not
-fix it. With no habit at all, the largest of the six dials averages 0.74 from luck alone.
+In the first version "size of lie" was measured in dice and could reach about 9 while the other
+features are 0 or 1, so its dial stayed small. The second version caps it at 3 and judges each dial by
+how sure we are of it. That change was made after seeing the first result, then tested on new
+seeds that were fixed in advance. The fake players did not change. Details: [COPY.md](COPY.md).
+
+Pass rate per player over the 50 other seeds:
+
+| Fake player | Right dial | First version | Second version |
+| --- | --- | --- | --- |
+| Bluffs a lot | Bluffing + | 100% | 100% |
+| Hardly ever bluffs | Bluffing − | 64% | 50% |
+| Tells huge lies | Size of lie + | 0% | 100% |
+| Only tells small lies | Size of lie − | 52% | 86% |
+| Calls Liar a lot | Suspicion + | 100% | 100% |
+| Hardly ever calls Liar | Suspicion − | 100% | 94% |
+| Bluffs when cornered | Pressure + | 96% | 88% |
+| Loves its own faces | Honest numbers + | 86% | 100% |
+| Avoids its own faces | Honest numbers − | 100% | 100% |
+| Bluffs after being caught | After being caught + | 100% | 98% |
+
+**What to be careful about:** the 10 of 10 is a slightly lucky run, and 9.16 is the fairer number.
+"Hardly ever bluffs" is a coin toss, because it is hard to tell from "keeps lies small". A player with no
+habit at all still moves some dials: "size of lie" leans to -1.27 spreads on average.
 
 ## The copy: real player (step 4)
 

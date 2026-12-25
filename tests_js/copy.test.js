@@ -280,9 +280,12 @@ test("odd players never break the fit", () => {
 
 test("30 rounds fit in well under 100 ms", () => {
   const turns = playTurns(dial("bluffing", 1), 30, seeded(9));
-  fitDials(examplesFrom(turns)); // the first run also pays for compiling the code
-  const start = performance.now();
-  fitDials(examplesFrom(turns));
-  const time = performance.now() - start;
+  // The fastest of ten, because other programs running at the same time can slow any one down.
+  const times = Array.from({ length: 10 }, () => {
+    const start = performance.now();
+    fitDials(examplesFrom(turns));
+    return performance.now() - start;
+  });
+  const time = Math.min(...times);
   assert.ok(time < 100, `${turns.length} choices took ${time} ms`);
 });
